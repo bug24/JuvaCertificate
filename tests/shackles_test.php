@@ -40,9 +40,8 @@ shackles_test_assert($contract['top_metadata']===['certificate_number','examinat
 shackles_test_assert($contract['populated_values_bold']===true,'entered values must render bold');
 $templateSource = file_get_contents(__DIR__.'/../api/certificates/templates/shackles.php');
 shackles_test_assert(is_string($templateSource) && strpos($templateSource, '$widths=[72,285,315,170,215,225,225,155,225,150,182];') !== false, 'main table rows must span the full 2219-pixel form width');
-shackles_test_assert(strpos($templateSource, "['company_stamp_path']") !== false, 'active snapshotted company stamp must render in the Shackles signatory section');
-shackles_test_assert(strpos($templateSource, '330,82') !== false, 'Shackles signatures must use the enlarged render bounds beside the signatory names');
-shackles_test_assert(strpos($templateSource, '330,118') !== false, 'Shackles must render a prominent company stamp in the authenticator signatory section');
+shackles_test_assert(strpos($templateSource, 'certificate_render_stamp_with_signature') !== false, 'Shackles must render the active stamp and dynamic authenticator signature as one bounded component');
+shackles_test_assert(strpos($templateSource, '390,132') !== false, 'Shackles must render a prominent company stamp container in the authenticator signatory section');
 $engineSource = file_get_contents(__DIR__ . '/../api/lib/certificate_engine.php');
 $downloadSource = file_get_contents(__DIR__ . '/../api/lib/certificate_download_renderer.php');
 shackles_test_assert(is_string($engineSource) && strpos($engineSource, '$auth[\'company_stamp_path\']=null') === false, 'issuance must not suppress the active global company stamp by template flag');

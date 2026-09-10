@@ -1,6 +1,7 @@
 <?php
 require_once __DIR__ . '/../mappers/shackles_mapper.php';
 require_once __DIR__ . '/landscape_pdf.php';
+require_once __DIR__ . '/../../lib/certificate_identity_renderer.php';
 
 function shackles_certificate_number_text(string $number): string
 {
@@ -99,8 +100,7 @@ function shackles_render_certificate_pdf(string $path, array $p): void
     $text($im,'SIGNATURE:',$x+6,$y+$signH-9,14,$font);$text($im,'SIGNATURE:',$x+$signW+6,$y+$signH-9,14,$font);
     $auth=is_array($p['authentication']??null)?$p['authentication']:[];
     if(!empty($auth['inspector_signature_path']))$put($im,(string)$auth['inspector_signature_path'],$x+250,$y+58,330,82);
-    if(!empty($auth['company_stamp_path']))$put($im,(string)$auth['company_stamp_path'],$x+$signW+340,$y+18,330,118);
-    if(!empty($auth['authenticator_signature_path']))$put($im,(string)$auth['authenticator_signature_path'],$x+$signW+690,$y+58,330,82);
+    certificate_render_stamp_with_signature($im,$auth['company_stamp_path']??null,$auth['authenticator_signature_path']??null,$x+$signW+340,$y+10,390,132);
     $y+=$signH;
 
     $labelW=470;$ynW=90;$markW=70;

@@ -3,6 +3,7 @@ require_once __DIR__.'/../_bootstrap.php';
 require_once __DIR__.'/qrcode.php';
 require_once __DIR__.'/certificate_status.php';
 require_once __DIR__.'/signature_service.php';
+require_once __DIR__.'/certificate_identity_renderer.php';
 
 class CertificateIssueException extends RuntimeException { private $status; private $validation; public function __construct(string $m,int $s=422,array $v=[]){parent::__construct($m);$this->status=$s;$this->validation=$v;} public function httpStatus():int{return $this->status;} public function validation():array{return $this->validation;} }
 function certificate_hex_rgb(string $h):array{$v=ltrim($h,'#');if(strlen($v)===3){$v=$v[0].$v[0].$v[1].$v[1].$v[2].$v[2];}if(!preg_match('/^[0-9a-f]{6}$/i',$v)){$v='000000';}return ['r'=>hexdec(substr($v,0,2)),'g'=>hexdec(substr($v,2,2)),'b'=>hexdec(substr($v,4,2))];}
