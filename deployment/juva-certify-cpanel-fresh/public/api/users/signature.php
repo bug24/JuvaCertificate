@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__ . '/../_bootstrap.php';
+require_once __DIR__ . '/../lib/signature_image.php';
 
 function signature_image_type(string $path): ?array {
     $mime = (new finfo(FILEINFO_MIME_TYPE))->file($path);
@@ -47,11 +48,11 @@ $type = signature_image_type($file['tmp_name']);
 if (!$type) api_error('Use a valid PNG, JPG or WEBP signature image.', 422);
 if (!validate_image_dimensions($file['tmp_name'])) api_error('Image dimensions are unsafe or too large.', 422);
 $dir = ensure_private_storage_dir('user-signatures/' . $targetId);
-$name = gmdate('YmdHis') . '-' . random_token(4) . '.' . $type['extension'];
+$name = gmdate('YmdHis') . '-' . random_token(4) . '.png';
 $path = $dir . DIRECTORY_SEPARATOR . $name;
-if (!move_uploaded_file($file['tmp_name'], $path)) api_error('Unable to store signature image.', 500);
+if (!signature_image_to_transparent_png($file['tmp_name'], $path)) api_error('Unable to convert signature to transparent PNG.', 500);
 $key = storage_key('user-signatures/' . $targetId, $name);
 $original = normalize_text_input((string) $file['name']);
-db()->prepare('UPDATE users SET signature_path=?,signature_original_name=?,signature_mime_type=?,signature_uploaded_at=?,signature_uploaded_by=?,signature_is_active=1,updated_at=? WHERE id=?')->execute([$key,$original,$type['mime'],now_sql(),(int)$actor['id'],now_sql(),$targetId]);
-audit_log((int) $actor['id'], 'users.signature_uploaded', 'user', $targetId, ['mime_type' => $type['mime']]);
+db()->prepare('UPDATE users SET signature_path=?,signature_original_name=?,signature_mime_type=?,signature_uploaded_at=?,signature_uploaded_by=?,signature_is_active=1,updated_at=? WHERE id=?')->execute([$key,$original,'image/png',now_sql(),(int)$actor['id'],now_sql(),$targetId]);
+audit_log((int) $actor['id'], 'users.signature_uploaded', 'user', $targetId, ['mime_type' => 'image/png']);
 respond(['message' => 'Certificate signature uploaded.', 'signature_url' => api_url('users/signature-download.php?id=' . $targetId)]);

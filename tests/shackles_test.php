@@ -41,7 +41,7 @@ shackles_test_assert($contract['populated_values_bold']===true,'entered values m
 $templateSource = file_get_contents(__DIR__.'/../api/certificates/templates/shackles.php');
 shackles_test_assert(is_string($templateSource) && strpos($templateSource, '$widths=[72,285,315,170,215,225,225,155,225,150,182];') !== false, 'main table rows must span the full 2219-pixel form width');
 shackles_test_assert(strpos($templateSource, 'certificate_render_stamp_with_signature') !== false, 'Shackles must render the active stamp and dynamic authenticator signature as one bounded component');
-shackles_test_assert(strpos($templateSource, '390,132') !== false, 'Shackles must render a prominent company stamp container in the authenticator signatory section');
+shackles_test_assert(strpos($templateSource, '440,140') !== false, 'Shackles must render an enlarged company stamp container in the authenticator signatory section');
 $engineSource = file_get_contents(__DIR__ . '/../api/lib/certificate_engine.php');
 $downloadSource = file_get_contents(__DIR__ . '/../api/lib/certificate_download_renderer.php');
 shackles_test_assert(is_string($engineSource) && strpos($engineSource, '$auth[\'company_stamp_path\']=null') === false, 'issuance must not suppress the active global company stamp by template flag');

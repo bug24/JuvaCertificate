@@ -26,12 +26,23 @@ $stamp = $dir . '/stamp.png';
 $wide = $dir . '/wide.png';
 $tall = $dir . '/tall.png';
 $padded = $dir . '/padded.png';
+$jpegSignature = $dir . '/white-background-signature.jpg';
+$pngSignature = $dir . '/white-background-signature.png';
 
 identity_test_image($stamp, 400, 240, static function ($image): void {
     $ink = imagecolorallocatealpha($image, 25, 85, 45, 0);
     imageellipse($image, 200, 120, 390, 230, $ink);
     imageellipse($image, 200, 120, 360, 200, $ink);
 });
+ $whiteSignature = imagecreatetruecolor(320, 100);
+imagefilledrectangle($whiteSignature, 0, 0, 320, 100, imagecolorallocate($whiteSignature, 255, 255, 255));
+imagefilledellipse($whiteSignature, 160, 50, 160, 22, imagecolorallocate($whiteSignature, 0, 0, 120));
+imagejpeg($whiteSignature, $jpegSignature, 95); imagedestroy($whiteSignature);
+identity_test_assert(signature_image_to_transparent_png($jpegSignature, $pngSignature), 'Uploaded signatures must convert to transparent PNG.');
+$normalized = imagecreatefrompng($pngSignature);
+identity_test_assert(((imagecolorat($normalized, 0, 0) >> 24) & 0x7F) >= 126, 'White signature background must become transparent.');
+identity_test_assert(((imagecolorat($normalized, 160, 50) >> 24) & 0x7F) < 126, 'Visible signature ink must remain opaque.');
+imagedestroy($normalized);
 foreach ([$wide, $tall, $padded] as $index => $signature) {
     identity_test_image($signature, $index === 1 ? 90 : 900, $index === 1 ? 900 : 150, static function ($image): void {
         $red = imagecolorallocatealpha($image, 210, 0, 0, 0);

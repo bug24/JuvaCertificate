@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+require_once __DIR__ . '/signature_image.php';
+
 /**
  * Composite the dynamically selected authenticator signature into the active
  * company stamp. Coordinates are normalized to the fitted stamp bounds, not
@@ -29,6 +31,9 @@ function certificate_render_stamp_with_signature($target, ?string $stampPath, ?s
     $signature = $signatureBytes !== false ? @imagecreatefromstring($signatureBytes) : false;
     if (!$signature) return;
 
+    // Normalize legacy JPEG/WEBP signatures in memory as transparent artwork too.
+    $signature = certificate_signature_transparent_canvas($signature);
+
     $sourceWidth = imagesx($signature);
     $sourceHeight = imagesy($signature);
     $bounds = certificate_visible_image_bounds($signature, $sourceWidth, $sourceHeight);
@@ -53,6 +58,25 @@ function certificate_render_stamp_with_signature($target, ?string $stampPath, ?s
     // which is itself inside the fitted stamp; no visible signature pixels can escape.
     imagecopyresampled($target, $signature, $signatureX, $signatureY, $bounds['left'], $bounds['top'], $signatureWidth, $signatureHeight, $visibleWidth, $visibleHeight);
     imagedestroy($signature);
+}
+
+function certificate_signature_transparent_canvas($source)
+{
+    $width = imagesx($source); $height = imagesy($source);
+    $canvas = imagecreatetruecolor($width, $height);
+    imagealphablending($canvas, false); imagesavealpha($canvas, true);
+    imagefilledrectangle($canvas, 0, 0, $width, $height, imagecolorallocatealpha($canvas, 0, 0, 0, 127));
+    for ($y = 0; $y < $height; $y++) for ($x = 0; $x < $width; $x++) {
+        $pixel = imagecolorat($source, $x, $y);
+        $alpha = ($pixel >> 24) & 0x7F;
+        $red = ($pixel >> 16) & 0xFF; $green = ($pixel >> 8) & 0xFF; $blue = $pixel & 0xFF;
+        $lightness = min($red, $green, $blue);
+        if ($lightness >= 245) $alpha = 127;
+        elseif ($lightness >= 220) $alpha = max($alpha, (int) round((($lightness - 220) / 25) * 127));
+        imagesetpixel($canvas, $x, $y, imagecolorallocatealpha($canvas, $red, $green, $blue, $alpha));
+    }
+    imagedestroy($source);
+    return $canvas;
 }
 
 function certificate_visible_image_bounds($image, int $width, int $height): ?array

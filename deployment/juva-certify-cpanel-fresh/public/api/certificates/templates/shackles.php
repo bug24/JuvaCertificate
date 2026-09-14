@@ -100,7 +100,7 @@ function shackles_render_certificate_pdf(string $path, array $p): void
     $text($im,'SIGNATURE:',$x+6,$y+$signH-9,14,$font);$text($im,'SIGNATURE:',$x+$signW+6,$y+$signH-9,14,$font);
     $auth=is_array($p['authentication']??null)?$p['authentication']:[];
     if(!empty($auth['inspector_signature_path']))$put($im,(string)$auth['inspector_signature_path'],$x+250,$y+58,330,82);
-    certificate_render_stamp_with_signature($im,$auth['company_stamp_path']??null,$auth['authenticator_signature_path']??null,$x+$signW+340,$y+10,390,132);
+    certificate_render_stamp_with_signature($im,$auth['company_stamp_path']??null,$auth['authenticator_signature_path']??null,$x+$signW+310,$y+4,440,140);
     $y+=$signH;
 
     $labelW=470;$ynW=90;$markW=70;
