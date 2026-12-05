@@ -208,6 +208,46 @@ function ccu_render_certificate_pdf(string $path, array $payload): void
         imagedestroy($img);
     };
 
+    $putSignature = function (?string $file, int $x, int $y, int $w, int $h) use ($canvas): void {
+        if (!$file || !is_file($file) || $w < 1 || $h < 1) return;
+        $bytes = @file_get_contents($file);
+        $signature = $bytes !== false ? @imagecreatefromstring($bytes) : false;
+        if (!$signature) return;
+        $signature = certificate_signature_transparent_canvas($signature);
+        $sourceWidth = imagesx($signature);
+        $sourceHeight = imagesy($signature);
+        $bounds = certificate_visible_image_bounds($signature, $sourceWidth, $sourceHeight);
+        if (!$bounds) { imagedestroy($signature); return; }
+        $visibleWidth = $bounds['right'] - $bounds['left'] + 1;
+        $visibleHeight = $bounds['bottom'] - $bounds['top'] + 1;
+        $scale = min($w / $visibleWidth, $h / $visibleHeight);
+        $drawWidth = max(1, (int) round($visibleWidth * $scale));
+        $drawHeight = max(1, (int) round($visibleHeight * $scale));
+        $drawX = $x + (int) floor(($w - $drawWidth) / 2);
+        $drawY = $y + (int) floor(($h - $drawHeight) / 2);
+        imagealphablending($canvas, true);
+        imagecopyresampled($canvas, $signature, $drawX, $drawY, $bounds['left'], $bounds['top'], $drawWidth, $drawHeight, $visibleWidth, $visibleHeight);
+        imagedestroy($signature);
+    };
+
+    $putFittedImage = function (?string $file, int $x, int $y, int $w, int $h) use ($canvas): void {
+        if (!$file || !is_file($file) || $w < 1 || $h < 1) return;
+        $bytes = @file_get_contents($file);
+        $image = $bytes !== false ? @imagecreatefromstring($bytes) : false;
+        if (!$image) return;
+        $sourceWidth = imagesx($image);
+        $sourceHeight = imagesy($image);
+        $scale = min($w / max(1, $sourceWidth), $h / max(1, $sourceHeight));
+        $drawWidth = max(1, (int) round($sourceWidth * $scale));
+        $drawHeight = max(1, (int) round($sourceHeight * $scale));
+        $drawX = $x + (int) floor(($w - $drawWidth) / 2);
+        $drawY = $y + (int) floor(($h - $drawHeight) / 2);
+        imagealphablending($canvas, true);
+        imagesavealpha($image, true);
+        imagecopyresampled($canvas, $image, $drawX, $drawY, 0, 0, $drawWidth, $drawHeight, $sourceWidth, $sourceHeight);
+        imagedestroy($image);
+    };
+
     $drawQr = function (string $data, int $x, int $y, int $size) use ($canvas): void {
         if (!class_exists('QRCode')) {
             return;
@@ -379,17 +419,27 @@ function ccu_render_certificate_pdf(string $path, array $payload): void
     $cell($x, $y, $w, $sy(27), 'I hereby certify that the equipment described on the test certificate have been examined and found to be free from flaws, other weld defects.', 16, true);
 
     $y += $sy(27);
-    $cell($x, $y, $sx(200), $sy(52), "Name & Qualifications of person making this report:\n" . ccu_value($payload, 'inspector_name') . "\n" . ccu_value($payload, 'inspector_qualifications') . "\nSIGNATURE:", 14, true);
-    $cell($x + $sx(200), $y, $w - $sx(200), $sy(52), "Name of person signing or authenticating this report on behalf of the author:\n" . ccu_value($payload, 'authenticator_name') . "\n" . ccu_value($payload, 'authenticator_qualifications') . "\nSIGNATURE:", 14, true);
+    $signoffHeight = $sy(112);
+    $inspectorCellWidth = $sx(200);
+    $authenticatorX = $x + $inspectorCellWidth;
+    $authenticatorWidth = $w - $inspectorCellWidth;
+    imagerectangle($canvas, $x, $y, $x + $inspectorCellWidth, $y + $signoffHeight, certificate_color($canvas, $line));
+    imagerectangle($canvas, $authenticatorX, $y, $authenticatorX + $authenticatorWidth, $y + $signoffHeight, certificate_color($canvas, $line));
+    ccu_draw_text_fit($canvas, "Name & Qualifications of person making this report:\n" . ccu_value($payload, 'inspector_name') . "\n" . ccu_value($payload, 'inspector_qualifications'), $x + 3, $y + 2, $inspectorCellWidth - 6, $sy(54), 14, $ink, $bold, true);
+    ccu_draw_text_fit($canvas, "Name of person signing or authenticating this report on behalf of the author:\n" . ccu_value($payload, 'authenticator_name') . "\n" . ccu_value($payload, 'authenticator_qualifications'), $authenticatorX + 3, $y + 2, $authenticatorWidth - 6, $sy(54), 14, $ink, $bold, true);
     $authentication = is_array($payload['authentication'] ?? null) ? $payload['authentication'] : [];
-    if (!empty($authentication['inspector_signature_path'])) { $putPng((string) $authentication['inspector_signature_path'], $x + $sx(10), $y + $sy(24), $sx(135), $sy(26), 100); }
+    $imageY = $y + $sy(62);
+    $putSignature($authentication['inspector_signature_path'] ?? null, $x + $sx(12), $imageY, $sx(170), $sy(36));
+    $stampWidth = $sx(110);
+    $stampX = $authenticatorX + $authenticatorWidth - $sx(10) - $stampWidth;
+    $signatureX = $authenticatorX + $sx(10);
+    $signatureWidth = $stampX - $signatureX - $sx(8);
+    $putSignature($authentication['authenticator_signature_path'] ?? null, $signatureX, $imageY, $signatureWidth, $sy(36));
+    $putFittedImage($authentication['company_stamp_path'] ?? null, $stampX, $imageY - $sy(14), $stampWidth, $sy(64));
 
-
-    $y += $sy(52);
+    $y += $signoffHeight;
     $cell($x, $y, $sx(280), $sy(48), "REGISTERED ADDRESS:\n" . (string) $payload['company']['registered'] . "\nPhone: " . (string) $payload['company']['phone'], 15, false);
     $cell($x + $sx(280), $y, $w - $sx(280), $sy(48), "OPERATIONAL ADDRESS:\n" . (string) $payload['company']['operational'] . "\nEmail: " . (string) $payload['company']['email'] . ", Website: " . (string) $payload['company']['website'] . "\nPhone: " . (string) $payload['company']['phone'], 15, false);
-    certificate_render_stamp_with_signature($canvas, $authentication['company_stamp_path'] ?? null, $authentication['authenticator_signature_path'] ?? null, $x + $w - $sx(170), $y + $sy(1), $sx(150), $sy(48));
-
     $footerY = $y + $sy(48) + $sy(10);
     $putPng($assetDir . '/bsi-logo.png', $sx(94), $footerY + $sy(6), $sx(61), $sy(47), 100);
     $putPng($assetDir . '/asnt-logo.png', $sx(155), $footerY, $sx(60), $sy(58), 100);
