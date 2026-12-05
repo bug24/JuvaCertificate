@@ -47,16 +47,6 @@ function ccu_value(array $payload, string $key, string $fallback = ''): string
     return $value !== '' ? $value : $fallback;
 }
 
-function ccu_positive_or_na(string $value): bool
-{
-    $value = trim(strtoupper($value));
-    if ($value === '' || in_array($value, ['N/A', 'NA', '-', 'NIL'], true)) {
-        return true;
-    }
-    $number = preg_replace('/[^0-9.]/', '', $value);
-    return $number !== '' && is_numeric($number) && (float) $number > 0;
-}
-
 function ccu_certificate_readiness(array $inspection, array $fieldRows, array $itemRows, string $certificateNumber, string $issuedAt, string $expiry): array
 {
     $fields = ccu_field_map($fieldRows);
@@ -75,22 +65,8 @@ function ccu_certificate_readiness(array $inspection, array $fieldRows, array $i
     if (!valid_iso_date($expiry) || $expiry <= $examDate) {
         $validationErrors['next_due_date'] = 'Next Due Date must be after Date of Examination.';
     }
-    foreach (['unit_quantity', 'sling_quantity'] as $key) {
-        if (($fields[$key] ?? '') !== '' && (!is_numeric($fields[$key]) || (float) $fields[$key] <= 0)) {
-            $validationErrors[$key] = ucwords(str_replace('_', ' ', $key)) . ' must be numeric and greater than zero.';
-        }
-    }
-    foreach (['unit_tare_weight', 'unit_swl_payload', 'unit_gross_weight', 'sling_tare_na', 'sling_swl', 'sling_gross_na'] as $key) {
-        if (($fields[$key] ?? '') !== '' && !ccu_positive_or_na((string) $fields[$key])) {
-            $validationErrors[$key] = 'Enter a positive value or N/A.';
-        }
-    }
     $shackles = $items['shackle_details'] ?? [];
-    foreach ($shackles as $index => $row) {
-        if (($row['quantity'] ?? '') !== '' && (!is_numeric((string) $row['quantity']) || (float) $row['quantity'] <= 0)) {
-            $validationErrors['shackle_' . $index . '_quantity'] = 'Shackle row ' . ($index + 1) . ' quantity must be greater than zero.';
-        }
-    }
+    // Client-provided quantities, capacities, and weights are optional free-form CCU data.
     return ['ready' => !$missingFields && !$missingSections && !$validationErrors, 'missing_fields' => $missingFields, 'missing_sections' => $missingSections, 'validation_errors' => $validationErrors, 'warnings' => []];
 }
 
