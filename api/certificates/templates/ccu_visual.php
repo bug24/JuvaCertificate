@@ -412,7 +412,7 @@ function ccu_render_certificate_pdf(string $path, array $payload): void
     $y += $sy(52);
     $cell($x, $y, $sx(280), $sy(48), "REGISTERED ADDRESS:\n" . (string) $payload['company']['registered'] . "\nPhone: " . (string) $payload['company']['phone'], 15, false);
     $cell($x + $sx(280), $y, $w - $sx(280), $sy(48), "OPERATIONAL ADDRESS:\n" . (string) $payload['company']['operational'] . "\nEmail: " . (string) $payload['company']['email'] . ", Website: " . (string) $payload['company']['website'] . "\nPhone: " . (string) $payload['company']['phone'], 15, false);
-    certificate_render_stamp_with_signature($image, $authentication['company_stamp_path'] ?? null, $authentication['authenticator_signature_path'] ?? null, $x + $w - $sx(170), $y + $sy(1), $sx(150), $sy(48));
+    certificate_render_stamp_with_signature($canvas, $authentication['company_stamp_path'] ?? null, $authentication['authenticator_signature_path'] ?? null, $x + $w - $sx(170), $y + $sy(1), $sx(150), $sy(48));
 
     $footerY = $y + $sy(48) + $sy(10);
     $putPng($assetDir . '/bsi-logo.png', $sx(94), $footerY + $sy(6), $sx(61), $sy(47), 100);
