@@ -90,15 +90,15 @@ function buildEmptyRow(section: RecordRow) {
   return row;
 }
 
-function validateSectionRows(section: RecordRow, rows: Array<Record<string, string>>) {
+function validateSectionRows(section: RecordRow, rows: Array<Record<string, string>>, allowEmpty = false) {
   const errors: string[] = [];
   const minRows = Number(section.min_rows || 0);
-  if (rows.length < minRows) {
+  if (!allowEmpty && rows.length < minRows) {
     errors.push(`${section.label} requires at least ${minRows} row(s).`);
   }
   for (const [rowIndex, row] of rows.entries()) {
     for (const column of section.columns || []) {
-      if (Number(column.is_required) === 1 && !(row[String(column.column_key)] || "").trim()) {
+      if (!allowEmpty && Number(column.is_required) === 1 && !(row[String(column.column_key)] || "").trim()) {
         errors.push(`${section.label}: row ${rowIndex + 1} requires ${column.label}.`);
       }
     }
@@ -115,7 +115,7 @@ function isIdentityField(field: RecordRow): boolean {
   return identityFieldKeys.has(String(field.field_key || ""));
 }
 
-function stepErrors(step: number, form: Record<string, string>, fields: RecordRow[], values: Record<string, string>, sections: RecordRow[], items: ItemRows) {
+function stepErrors(step: number, form: Record<string, string>, fields: RecordRow[], values: Record<string, string>, sections: RecordRow[], items: ItemRows, optionalFields = false) {
   const errors: string[] = [];
   if (step === 0) {
     if (!form.client_id) errors.push("Select a client.");
@@ -123,21 +123,21 @@ function stepErrors(step: number, form: Record<string, string>, fields: RecordRo
     if (!form.category_id) errors.push("Select a certification category.");
   }
   if (step === 1) {
-    if (!form.inspection_date) errors.push("Choose an inspection date.");
-    if (!form.next_due_date) errors.push("Choose a next due date.");
+    if (!optionalFields && !form.inspection_date) errors.push("Choose an inspection date.");
+    if (!optionalFields && !form.next_due_date) errors.push("Choose a next due date.");
     if (form.next_due_date && form.inspection_date && form.next_due_date < form.inspection_date) {
       errors.push("Next due date cannot be earlier than the inspection date.");
     }
   }
   if (step === 2) {
-    for (const field of fields) {
+    for (const field of optionalFields ? [] : fields) {
       if (isIdentityField(field)) continue;
       if (Number(field.is_required) === 1 && !["photo", "signature"].includes(String(field.field_type)) && !(values[String(field.id)] || "").trim()) {
         errors.push(`${field.label} is required.`);
       }
     }
     for (const section of sections) {
-      errors.push(...validateSectionRows(section, items[String(section.section_key)] || []));
+      errors.push(...validateSectionRows(section, items[String(section.section_key)] || [], optionalFields));
     }
   }
   if (step === 3) {
@@ -182,12 +182,13 @@ export function EnhancedInspectionWorkflowPage({ csrf, user, apiBase, request, o
   const wizardTopRef = useRef<HTMLDivElement | null>(null);
 
   const privilegedSubmitter = isPrivileged(user);
-  const currentStepErrors = useMemo(() => stepErrors(step, form, fields, values, sections, items), [step, form, fields, values, sections, items]);
   const filteredEquipment = useMemo(() => equipment.filter((item) => String(item.status || "active") === "active" && (!form.client_id || String(item.client_id) === String(form.client_id))), [equipment, form.client_id]);
   const lifecycleLabel = (status: string) => ({ draft: "Draft", submitted: "Submitted", correction: "Returned", approved: "Approved", issued: "Certificate Issued", revoked: "Revoked", expired: "Expired" }[status] || status);
   const isEditingDraft = Boolean(form.id);
   const displayedReference = form.reference || referencePreview || "";
   const selectedCategory = categories.find((item) => String(item.id) === String(form.category_id || ""));
+  const isCcuCategory = String(selectedCategory?.template_family || "") === "ccu_visual";
+  const currentStepErrors = useMemo(() => stepErrors(step, form, fields, values, sections, items, isCcuCategory), [step, form, fields, values, sections, items, isCcuCategory]);
   const selectedEquipment = equipment.find((item) => String(item.id) === String(form.equipment_id || ""));
   const selectedClient = clients.find((item) => String(item.id) === String(form.client_id || ""));
   const isShackles = String(selectedCategory?.template_family || "") === "shackles";
@@ -875,14 +876,14 @@ export function EnhancedInspectionWorkflowPage({ csrf, user, apiBase, request, o
               <input value={displayedReference} readOnly placeholder="Choose client and category first" />
               <span className="form-note">{referenceHint}</span>
             </label>
-            <label>Inspection date *<input type="date" value={form.inspection_date || ""} onChange={(e) => setField("inspection_date", e.target.value)} /></label>
-            <label>Next due date *<input type="date" value={form.next_due_date || ""} onChange={(e) => setField("next_due_date", e.target.value)} /></label>
+            <label>Inspection date{isCcuCategory ? "" : " *"}<input type="date" value={form.inspection_date || ""} onChange={(e) => setField("inspection_date", e.target.value)} /></label>
+            <label>Next due date{isCcuCategory ? "" : " *"}<input type="date" value={form.next_due_date || ""} onChange={(e) => setField("next_due_date", e.target.value)} /></label>
             <label className="wide-field">Location<input value={form.location || ""} onChange={(e) => setField("location", e.target.value)} placeholder="Operational Yard / Client Site" /></label>
           </div>}
 
           {step === 2 && <div className="wizard-grid wizard-grid-sections">
             {fields.length === 0 && sections.length === 0 && <div className="empty-state compact-empty"><AlertCircle size={26} /><strong>No dynamic fields for this category yet</strong><span>Publish category fields and repeatable checklists to collect category-specific inspection data here.</span></div>}
-            {fields.filter((field) => !isIdentityField(field)).map((field) => <label id={`field-${field.field_key}`} key={field.id} className={String(field.field_type) === "textarea" ? "wide-field" : ""}>{field.label}{Number(field.is_required) === 1 ? " *" : ""}{renderProfileField(field) || renderField(field)}{field.help_text && <span className="form-note">{field.help_text}</span>}</label>)}
+            {fields.filter((field) => !isIdentityField(field)).map((field) => <label id={`field-${field.field_key}`} key={field.id} className={String(field.field_type) === "textarea" ? "wide-field" : ""}>{field.label}{!isCcuCategory && Number(field.is_required) === 1 ? " *" : ""}{renderProfileField(field) || renderField(field)}{field.help_text && <span className="form-note">{field.help_text}</span>}</label>)}
             {sections.map((section) => {
               const sectionKey = String(section.section_key);
               const sectionRows = items[sectionKey] || [];
@@ -900,7 +901,7 @@ export function EnhancedInspectionWorkflowPage({ csrf, user, apiBase, request, o
                   <table className="repeatable-table">
                     <thead>
                       <tr>
-                        {(section.columns || []).map((column: RecordRow) => <th key={column.id}>{column.label}{Number(column.is_required) === 1 ? " *" : ""}</th>)}
+                        {(section.columns || []).map((column: RecordRow) => <th key={column.id}>{column.label}{!isCcuCategory && Number(column.is_required) === 1 ? " *" : ""}</th>)}
                         <th>Action</th>
                       </tr>
                     </thead>

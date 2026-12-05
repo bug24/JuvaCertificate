@@ -64,11 +64,7 @@ function ccu_certificate_readiness(array $inspection, array $fieldRows, array $i
     $missingFields = [];
     $missingSections = [];
     $validationErrors = [];
-    foreach ($fieldRows as $field) {
-        if ((int) ($field['is_required'] ?? 0) === 1 && trim((string) ($field['value_text'] ?? '')) === '') {
-            $missingFields[] = ['field_key' => (string) $field['field_key'], 'label' => (string) $field['label'], 'section' => (string) ($field['pdf_section'] ?? '')];
-        }
-    }
+    // CCU data fields are optional: missing client-provided values must not block issuance.
     if (trim($certificateNumber) === '') {
         $missingFields[] = ['field_key' => 'certificate_number', 'label' => 'Certificate Number', 'section' => 'metadata'];
     }
@@ -90,15 +86,7 @@ function ccu_certificate_readiness(array $inspection, array $fieldRows, array $i
         }
     }
     $shackles = $items['shackle_details'] ?? [];
-    if (!$shackles) {
-        $missingSections[] = ['section_key' => 'shackle_details', 'label' => 'Shackle Details'];
-    }
     foreach ($shackles as $index => $row) {
-        foreach (['shackle_id' => 'Shackle ID', 'quantity' => 'Quantity', 'quantity_unit' => 'Quantity Unit', 'shackle_description' => 'Shackle Description', 'swl' => 'SWL'] as $key => $label) {
-            if (trim((string) ($row[$key] ?? '')) === '') {
-                $missingFields[] = ['field_key' => 'shackle_details.' . $index . '.' . $key, 'label' => 'Shackle row ' . ($index + 1) . ': ' . $label, 'section' => 'shackle_details'];
-            }
-        }
         if (($row['quantity'] ?? '') !== '' && (!is_numeric((string) $row['quantity']) || (float) $row['quantity'] <= 0)) {
             $validationErrors['shackle_' . $index . '_quantity'] = 'Shackle row ' . ($index + 1) . ' quantity must be greater than zero.';
         }

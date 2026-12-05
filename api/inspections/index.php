@@ -169,10 +169,9 @@ $input = json_input();
 $draftOnly = !empty($input['draft_only']);
 $inspectionId = isset($input['id']) ? (int) $input['id'] : 0;
 $isUpdate = $inspectionId > 0;
-$errors = validate_required($input, ['client_id', 'equipment_id', 'category_id', 'inspection_date']);
-if (!$draftOnly && empty($input['next_due_date'])) { $errors['next_due_date'] = 'This field is required before submission.'; }
+$errors = validate_required($input, ['client_id', 'equipment_id', 'category_id']);
 
-if (isset($input['inspection_date']) && !valid_iso_date((string) $input['inspection_date'])) {
+if (isset($input['inspection_date']) && $input['inspection_date'] !== '' && !valid_iso_date((string) $input['inspection_date'])) {
     $errors['inspection_date'] = 'Use a valid inspection date.';
 }
 if (isset($input['next_due_date']) && $input['next_due_date'] !== '' && !valid_iso_date((string) $input['next_due_date'])) {
@@ -216,7 +215,7 @@ if (!$equipment) {
     $errors['equipment_id'] = 'Selected equipment does not belong to the selected client.';
 }
 
-$templateStmt = db()->prepare('SELECT t.id, t.category_id, c.short_code, c.name, c.status AS category_status FROM form_templates t JOIN certification_categories c ON c.id = t.category_id WHERE t.category_id = ? AND t.status = ? ORDER BY t.version DESC LIMIT 1');
+$templateStmt = db()->prepare('SELECT t.id, t.category_id, c.short_code, c.name, c.template_family, c.status AS category_status FROM form_templates t JOIN certification_categories c ON c.id = t.category_id WHERE t.category_id = ? AND t.status = ? ORDER BY t.version DESC LIMIT 1');
 $templateStmt->execute([$categoryId, 'active']);
 $template = $templateStmt->fetch();
 if (!$template) {
@@ -225,6 +224,17 @@ if (!$template) {
     $errors['category_id'] = 'Selected category is not available for new inspections.';
 } elseif (empty($template['short_code'])) {
     $errors['category_id'] = 'Selected category is missing a short code. Update the category before creating certificates.';
+}
+$isCcuCategory = (string) ($template['template_family'] ?? '') === 'ccu_visual';
+if (empty($input['inspection_date'])) {
+    if ($isCcuCategory) {
+        $input['inspection_date'] = gmdate('Y-m-d');
+    } else {
+        $errors['inspection_date'] = 'This field is required.';
+    }
+}
+if (!$draftOnly && !$isCcuCategory && empty($input['next_due_date'])) {
+    $errors['next_due_date'] = 'This field is required before submission.';
 }
 
 $existingInspection = null;
@@ -270,7 +280,7 @@ if ($isUpdate) {
     $authenticatorId = !empty($input['authenticator_id']) ? $authenticatorId : (!empty($existingInspection['authenticator_id']) ? (int) $existingInspection['authenticator_id'] : null);
 }
 
-if (!$draftOnly) {
+if (!$draftOnly && !$isCcuCategory) {
     if (empty($input['inspector_id']) && (!$existingInspection || empty($existingInspection['inspector_id']))) {
         $errors['inspector_id'] = 'Select the Inspector (Prepared by) before submission.';
     }
@@ -288,8 +298,8 @@ $jsonPayload = json_encode(['values' => $valuesInput, 'items' => $itemsInput], J
 if ($jsonPayload !== false && strlen((string) $jsonPayload) > 200000) {
     $errors['values'] = 'Inspection form payload is too large.';
 }
-[$valueErrors, $validatedValues] = validate_inspection_values($valuesInput, $fieldRows, !$draftOnly);
-[$itemErrors, $validatedItems] = validate_repeatable_items($itemsInput, $sectionRows, !$draftOnly);
+[$valueErrors, $validatedValues] = validate_inspection_values($valuesInput, $fieldRows, !$draftOnly && !$isCcuCategory);
+[$itemErrors, $validatedItems] = validate_repeatable_items($itemsInput, $sectionRows, !$draftOnly && !$isCcuCategory);
 $errors = array_merge($errors, $valueErrors, $itemErrors);
 
 if ($errors) {
