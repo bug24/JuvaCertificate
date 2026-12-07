@@ -175,6 +175,8 @@ export function EnhancedInspectionWorkflowPage({ csrf, user, apiBase, request, o
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
   const [comment, setComment] = useState<Record<number, string>>({});
+  const [selectedInspectionIds, setSelectedInspectionIds] = useState<Set<number>>(new Set());
+  const [deleteBusy, setDeleteBusy] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [referencePreview, setReferencePreview] = useState("");
   const [referenceHint, setReferenceHint] = useState("Select client and category to preview the next serial.");
@@ -689,6 +691,21 @@ export function EnhancedInspectionWorkflowPage({ csrf, user, apiBase, request, o
     await load();
   }
 
+  async function deleteInspections(ids: number[]) {
+    const targets = rows.filter((row) => ids.includes(Number(row.id)));
+    if (!ids.length || deleteBusy) return;
+    const summary = targets.slice(0, 3).map((row) => String(row.reference)).join(", ");
+    const suffix = ids.length > 3 ? ` and ${ids.length - 3} more` : "";
+    if (!window.confirm(`Permanently delete ${ids.length} inspection${ids.length === 1 ? "" : "s"}${summary ? ` (${summary}${suffix})` : ""}? Any linked certificates and inspection evidence records will also be removed. This cannot be undone.`)) return;
+    setDeleteBusy(true); setError(""); setMessage("");
+    const result = await request<any>("/inspections/delete.php", { method: "POST", body: JSON.stringify({ ids }) }, csrf);
+    setDeleteBusy(false);
+    if (result.error) { setError(result.error); return; }
+    setSelectedInspectionIds((current) => { const next = new Set(current); ids.forEach((id) => next.delete(id)); return next; });
+    setMessage(result.data?.message || "Inspection records deleted.");
+    await load();
+  }
+
   async function addComment(id: number) {
     const text = comment[id] || "";
     if (!text) return;
@@ -970,11 +987,13 @@ export function EnhancedInspectionWorkflowPage({ csrf, user, apiBase, request, o
         <label><Search size={16}/><input value={searchQuery} onChange={(e)=>setSearchQuery(e.target.value)} placeholder="Search reference, client, equipment or category"/></label>
         <select value={statusFilter} onChange={(e)=>setStatusFilter(e.target.value)}><option value="">All statuses</option><option value="correction">My corrections required</option><option value="draft">Draft</option><option value="submitted">Submitted</option><option value="approved">Approved</option><option value="issued">Issued</option><option value="expired">Expired</option><option value="revoked">Revoked</option></select>
         <span>{rows.filter((row)=>String(row.status)==="correction").length} returned</span>
+        {can(user, "inspections.delete") && <div className="row-actions"><span>{selectedInspectionIds.size} selected</span><button className="danger-button" type="button" disabled={deleteBusy || selectedInspectionIds.size === 0} onClick={() => void deleteInspections(Array.from(selectedInspectionIds))}><Trash2 size={15}/>{deleteBusy ? "Deleting..." : "Delete selected"}</button><button className="link-button" type="button" disabled={deleteBusy || selectedInspectionIds.size === 0} onClick={() => setSelectedInspectionIds(new Set())}>Clear</button></div>}
       </div>
       <div className="table-scroll inspection-register-scroll">
         <table className="inspection-register-table">
           <thead>
             <tr>
+              {can(user, "inspections.delete") && <th><input type="checkbox" aria-label="Select all filtered inspections" checked={filteredRows.length > 0 && filteredRows.every((row) => selectedInspectionIds.has(Number(row.id)))} onChange={(event) => setSelectedInspectionIds((current) => { const next = new Set(current); filteredRows.forEach((row) => { const id = Number(row.id); if (event.target.checked) next.add(id); else next.delete(id); }); return next; })}/></th>}
               <th>Reference</th>
               <th>Client</th>
               <th>Equipment</th>
@@ -988,6 +1007,7 @@ export function EnhancedInspectionWorkflowPage({ csrf, user, apiBase, request, o
           </thead>
           <tbody>
             {filteredRows.map((row) => <tr key={row.id}>
+              {can(user, "inspections.delete") && <td><input type="checkbox" aria-label={`Select inspection ${row.reference}`} checked={selectedInspectionIds.has(Number(row.id))} onChange={(event) => setSelectedInspectionIds((current) => { const next = new Set(current); if (event.target.checked) next.add(Number(row.id)); else next.delete(Number(row.id)); return next; })}/></td>}
               <td className="mono inspection-reference-cell" title={row.reference}>{row.reference}</td>
               <td className="inspection-client-cell" title={row.client_name}>{row.client_name}</td>
               <td className="inspection-equipment-cell" title={`${row.asset_code} - ${row.equipment_name}`}>{row.asset_code} - {row.equipment_name}</td>
@@ -1006,6 +1026,7 @@ export function EnhancedInspectionWorkflowPage({ csrf, user, apiBase, request, o
                   {can(user, "inspections.review") && String(row.status) === "submitted" && <button className="link-button" onClick={() => void setStatus(Number(row.id), "approved")}>Approve</button>}
                   {can(user, "inspections.review") && String(row.status) === "approved" && <button className="link-button" onClick={async () => { await setStatus(Number(row.id), "correction"); await editInspection(Number(row.id)); }}><Pencil size={14} />Edit / Complete Fields</button>}
                   {can(user, "certificates.issue") && ["approved", "issued"].includes(String(row.status)) && <button className="link-button danger-link" onClick={() => void setStatus(Number(row.id), "revoked")}>Revoke</button>}
+                  {can(user, "inspections.delete") && <button className="link-button danger-link" disabled={deleteBusy} onClick={() => void deleteInspections([Number(row.id)])}><Trash2 size={14}/>Delete</button>}
                 </div>
               </td>
             </tr>)}
