@@ -58,8 +58,12 @@ function partialDateKey(key: string) {
 function PartialDateInput({ value, onChange, disabled = false }: { value: string; onChange: (value: string) => void; disabled?: boolean }) {
   const detectedPrecision = /^\d{4}$/.test(value) ? "year" : /^\d{4}-\d{2}$/.test(value) ? "month" : "day";
   const [precision, setPrecision] = useState(detectedPrecision);
+  const [yearPage, setYearPage] = useState(() => Math.floor(Number(value.slice(0, 4) || new Date().getFullYear()) / 12) * 12);
   useEffect(() => {
     if (/^\d{4}(-\d{2}(-\d{2})?)?$/.test(value)) setPrecision(detectedPrecision);
+  }, [value, detectedPrecision]);
+  useEffect(() => {
+    if (detectedPrecision === "year") setYearPage(Math.floor(Number(value) / 12) * 12);
   }, [value, detectedPrecision]);
   return <div className="partial-date-control">
     <span>Date precision</span>
@@ -70,7 +74,10 @@ function PartialDateInput({ value, onChange, disabled = false }: { value: string
     </select>
     {precision === "day" && <input type="date" disabled={disabled} value={value} onChange={(event) => onChange(event.target.value)} />}
     {precision === "month" && <input type="month" disabled={disabled} value={value} onChange={(event) => onChange(event.target.value)} />}
-    {precision === "year" && <input type="text" disabled={disabled} inputMode="numeric" pattern="[0-9]{4}" maxLength={4} placeholder="YYYY" value={value} onChange={(event) => onChange(event.target.value.replace(/\D/g, "").slice(0, 4))} />}
+    {precision === "year" && <div className="partial-year-picker" aria-label="Choose year">
+      <div className="partial-year-picker-heading"><button type="button" disabled={disabled} aria-label="Previous years" onClick={() => setYearPage((current) => current - 12)}>‹</button><strong>{yearPage}–{yearPage + 11}</strong><button type="button" disabled={disabled} aria-label="Next years" onClick={() => setYearPage((current) => current + 12)}>›</button></div>
+      <div className="partial-year-picker-grid">{Array.from({ length: 12 }, (_, index) => yearPage + index).map((year) => <button type="button" key={year} disabled={disabled} aria-pressed={value === String(year)} onClick={() => onChange(String(year))}>{year}</button>)}</div>
+    </div>}
   </div>;
 }
 
