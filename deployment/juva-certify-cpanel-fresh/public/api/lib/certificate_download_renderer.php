@@ -56,9 +56,6 @@ function certificate_render_existing_download(array $certificate): ?string
     $inspection = $inspectionStmt->fetch();
     if (!$inspection) return null;
     $family = (string) ($inspection['template_family'] ?? '');
-    $supported = ['ccu_visual','chain_block','endless_round_webbing_sling','lever_hoist','flat_webbing_sling','eye_bolt','shackles','hook','mpi_spreader_bar','general_lifting_accessory','general_thorough_examination'];
-    if (!in_array($family, $supported, true)) return null;
-
     $fieldStmt = db()->prepare('SELECT f.field_key,f.label,f.field_type,f.is_required,f.pdf_section,iv.value_text FROM form_fields f LEFT JOIN inspection_values iv ON iv.field_id=f.id AND iv.inspection_id=? WHERE f.template_id=? ORDER BY f.sort_order,f.id');
     $fieldStmt->execute([(int) $inspection['id'], (int) $inspection['form_template_id']]);
     $rows = $fieldStmt->fetchAll() ?: [];
@@ -87,7 +84,8 @@ function certificate_render_existing_download(array $certificate): ?string
     elseif ($family === 'hook') $payload = hook_payload($inspection,$rows,$items,$number,$revisionNumber,$verify,$issued,$expiry);
     elseif ($family === 'mpi_spreader_bar') $payload = mpi_spreader_bar_payload($inspection,$rows,$number,$revisionNumber,$verify,$issued,$expiry);
     elseif ($family === 'general_lifting_accessory') $payload = general_lifting_accessory_payload($inspection,$rows,$items,$number,$revisionNumber,$verify,$issued,$expiry);
-    else $payload = general_thorough_examination_payload($inspection,$rows,$number,$revisionNumber,$verify,$issued,$expiry);
+    elseif ($family === 'general_thorough_examination') $payload = general_thorough_examination_payload($inspection,$rows,$number,$revisionNumber,$verify,$issued,$expiry);
+    else $payload = certificate_build_payload($inspection,$rows,[],$number,$revisionNumber,$verify,$issued,$expiry,$fingerprint);
 
     if ($revision) {
         $authentication = certificate_revision_authentication($revision);
@@ -117,7 +115,8 @@ function certificate_render_existing_download(array $certificate): ?string
         elseif ($family === 'hook') hook_render_certificate_pdf($path,$payload);
         elseif ($family === 'mpi_spreader_bar') mpi_spreader_bar_render_certificate_pdf($path,$payload);
         elseif ($family === 'general_lifting_accessory') general_lifting_accessory_render_certificate_pdf($path,$payload);
-        else general_thorough_examination_render_certificate_pdf($path,$payload);
+        elseif ($family === 'general_thorough_examination') general_thorough_examination_render_certificate_pdf($path,$payload);
+        else write_certificate_pdf($path,$payload);
     } catch (Throwable $error) {
         @unlink($path);
         throw $error;

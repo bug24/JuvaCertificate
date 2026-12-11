@@ -226,11 +226,11 @@ function chain_block_render_certificate_pdf(string $path, array $p): void
     $y += 125;
     $company = $p['company'];
     $cell($im, $x, $y, $w, 105, strtoupper((string) $company['name']) . "\nREGISTERED: " . (string) $company['registered'] . " | OPERATIONAL: " . (string) $company['operational'] . "\nPHONE: " . (string) $company['phone'] . ' | EMAIL: ' . (string) $company['email'] . ' | WEBSITE: ' . (string) $company['website'], 15, $font);
-    certificate_render_stamp_with_signature($im, $authentication['company_stamp_path'] ?? null, $authentication['authenticator_signature_path'] ?? null, $x + $w - 320, $y + 1, 290, 104);
     $y += 120;
     $put($im, $asset . '/bsi-logo.png', $x, $y, 125, 80);
     $put($im, $asset . '/asnt-logo.png', $x + 135, $y, 125, 80);
     $put($im, $asset . '/acebi-logo.png', $x + 280, $y, 145, 80);
+    certificate_render_stamp_with_signature($im, $authentication['company_stamp_path'] ?? null, $authentication['authenticator_signature_path'] ?? null, $x + 555, $y + 4, 620, 220);
 
     if (class_exists('QRCode')) {
         $qr = QRCode::getMinimumQRCode((string) $p['verification_url'], QR_ERROR_CORRECT_LEVEL_M);

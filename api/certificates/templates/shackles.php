@@ -100,7 +100,6 @@ function shackles_render_certificate_pdf(string $path, array $p): void
     $text($im,'SIGNATURE:',$x+6,$y+$signH-9,14,$font);$text($im,'SIGNATURE:',$x+$signW+6,$y+$signH-9,14,$font);
     $auth=is_array($p['authentication']??null)?$p['authentication']:[];
     if(!empty($auth['inspector_signature_path']))$put($im,(string)$auth['inspector_signature_path'],$x+250,$y+58,330,82);
-    certificate_render_stamp_with_signature($im,$auth['company_stamp_path']??null,$auth['authenticator_signature_path']??null,$x+$signW+310,$y+4,440,140);
     $y+=$signH;
 
     $labelW=470;$ynW=90;$markW=70;
@@ -112,7 +111,8 @@ function shackles_render_certificate_pdf(string $path, array $p): void
     if($attached==='no')$tick($im,$x+$labelW+($ynW*2)+$markW,$y,$markW,52);
 
     $footerY=$y+75;$put($im,$asset.'/bsi-logo.png',$x,$footerY,125,90);$put($im,$asset.'/leea-logo.png',$x+150,$footerY,115,90);$put($im,$asset.'/asnt-logo.png',$x+290,$footerY,150,90);
-    $fit($im,strtoupper((string)$p['company']['name'])."\n".(string)$p['company']['operational']."\n".(string)$p['company']['phone'].' | '.(string)$p['company']['email'],$x+480,$footerY,1000,105,15,$font);
+    $fit($im,strtoupper((string)$p['company']['name'])."\n".(string)$p['company']['operational']."\n".(string)$p['company']['phone'].' | '.(string)$p['company']['email'],$x+480,$footerY,520,105,15,$font);
+    certificate_render_stamp_with_signature($im,$auth['company_stamp_path']??null,$auth['authenticator_signature_path']??null,$x+1080,$footerY+5,500,190);
     if(class_exists('QRCode')){$qr=QRCode::getMinimumQRCode((string)$p['verification_url'],QR_ERROR_CORRECT_LEVEL_M);$n=(int)$qr->getModuleCount();$q=4;$m=5;$size=($n+8)*$m;$cardX=1680;$cardY=$footerY-16;$cardW=590;$cardH=225;imagefilledrectangle($im,$cardX,$cardY,$cardX+$cardW,$cardY+$cardH,certificate_color($im,'#FFFFFF'));imagerectangle($im,$cardX,$cardY,$cardX+$cardW,$cardY+$cardH,certificate_color($im,'#1F4B45'));$qx=$cardX+$cardW-$size-16;$qy=$cardY+12;imagefilledrectangle($im,$qx,$qy,$qx+$size,$qy+$size,certificate_color($im,'#FFFFFF'));for($r=0;$r<$n;$r++)for($c=0;$c<$n;$c++)if($qr->isDark($r,$c))imagefilledrectangle($im,$qx+(($c+$q)*$m),$qy+(($r+$q)*$m),$qx+(($c+$q+1)*$m)-1,$qy+(($r+$q+1)*$m)-1,certificate_color($im,'#000000'));certificate_draw_text($im,'VERIFY WITH INTEGRITY',$cardX+18,$cardY+48,18,'#1F4B45',$bold);certificate_draw_text($im,'Scan to verify this certificate',$cardX+18,$cardY+82,15,'#333333',$font);certificate_draw_text($im,'against JUVA Oil live records.',$cardX+18,$cardY+108,15,'#333333',$font);certificate_draw_text($im,'AUTHENTIC  |  TRACEABLE  |  SECURE',$cardX+18,$cardY+157,13,'#1F4B45',$bold);certificate_draw_text($im,'SCAN TO VERIFY',$qx+(int)($size/2),$cardY+$cardH-12,13,'#1F4B45',$bold,'center');}
     if($cardY+$cardH>1644)throw new RuntimeException('Shackles certificate content exceeds the one-page landscape layout.');
     $jpg=preg_replace('/\.pdf$/i','.jpg',$path)?:$path.'.jpg';imagejpeg($im,$jpg,94);imagedestroy($im);certificate_create_jpeg_pdf_landscape($path,$jpg);

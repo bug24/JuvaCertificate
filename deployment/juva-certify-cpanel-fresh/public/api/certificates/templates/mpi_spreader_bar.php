@@ -61,8 +61,9 @@ function mpi_spreader_bar_render_certificate_pdf(string $path,array $p):void
     $company=$p['company'];$cell($im,$x,$y,$w,74,"NAME AND ADDRESS OF COMPANY AUTHENTICATING THIS REPORT: ".strtoupper((string)$company['name']),16,$font);$y+=84;
     imagearc($im,$x,$y,$w,132,0,360,certificate_color($im,'#222'));imagerectangle($im,$x,$y,$x+$w,$y+132,certificate_color($im,'#222'));
     $wrap($im,"OFFICE: ".$company['registered']."\n\nOPERATIONAL BASE: ".$company['operational'],$x+18,$y+38,$w-36,18,$black,$font,28,'left',4);
-    certificate_render_stamp_with_signature($im,$auth['company_stamp_path']??null,$auth['authenticator_signature_path']??null,$x+$w-330,$y+4,290,124);$y+=155;
+    $y+=155;
     $put($im,$asset.'/bsi-logo.png',$x+20,$y,130,78);$put($im,$asset.'/asnt-logo.png',$x+180,$y,130,78);$put($im,$asset.'/acebi-logo.png',$x+340,$y,145,78);
+    certificate_render_stamp_with_signature($im,$auth['company_stamp_path']??null,$auth['authenticator_signature_path']??null,$x+520,$y+4,700,190);
     if(class_exists('QRCode')){
         $qr=QRCode::getMinimumQRCode((string)$p['verification_url'],QR_ERROR_CORRECT_LEVEL_M);$count=$qr->getModuleCount();$module=5;$quiet=4;$size=($count+8)*$module;$qx=$x+$w-$size-15;$qy=$y-10;
         imagefilledrectangle($im,$qx,$qy,$qx+$size,$qy+$size,certificate_color($im,'#FFF'));for($yy=0;$yy<$count;$yy++)for($xx=0;$xx<$count;$xx++)if($qr->isDark($yy,$xx))imagefilledrectangle($im,$qx+(($xx+$quiet)*$module),$qy+(($yy+$quiet)*$module),$qx+(($xx+$quiet+1)*$module)-1,$qy+(($yy+$quiet+1)*$module)-1,certificate_color($im,'#111'));

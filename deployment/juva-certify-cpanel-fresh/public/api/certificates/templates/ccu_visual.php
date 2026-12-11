@@ -430,12 +430,9 @@ function ccu_render_certificate_pdf(string $path, array $payload): void
     $authentication = is_array($payload['authentication'] ?? null) ? $payload['authentication'] : [];
     $imageY = $y + $sy(62);
     $putSignature($authentication['inspector_signature_path'] ?? null, $x + $sx(12), $imageY, $sx(170), $sy(36));
-    $stampWidth = $sx(110);
-    $stampX = $authenticatorX + $authenticatorWidth - $sx(10) - $stampWidth;
     $signatureX = $authenticatorX + $sx(10);
-    $signatureWidth = $stampX - $signatureX - $sx(8);
+    $signatureWidth = $authenticatorWidth - $sx(20);
     $putSignature($authentication['authenticator_signature_path'] ?? null, $signatureX, $imageY, $signatureWidth, $sy(36));
-    $putFittedImage($authentication['company_stamp_path'] ?? null, $stampX, $imageY - $sy(14), $stampWidth, $sy(64));
 
     $y += $signoffHeight;
     $cell($x, $y, $sx(280), $sy(48), "REGISTERED ADDRESS:\n" . (string) $payload['company']['registered'] . "\nPhone: " . (string) $payload['company']['phone'], 15, false);
@@ -444,6 +441,7 @@ function ccu_render_certificate_pdf(string $path, array $payload): void
     $putPng($assetDir . '/bsi-logo.png', $sx(94), $footerY + $sy(6), $sx(61), $sy(47), 100);
     $putPng($assetDir . '/asnt-logo.png', $sx(155), $footerY, $sx(60), $sy(58), 100);
     $putPng($assetDir . '/acebi-logo.png', $sx(260), $footerY + $sy(7), $sx(73), $sy(47), 100);
+    $putFittedImage($authentication['company_stamp_path'] ?? null, $sx(340), $footerY + $sy(2), $sx(230), $sy(80));
 
     $qrBoxX = $sx(586);
     $qrBoxY = $footerY;
