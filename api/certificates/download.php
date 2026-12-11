@@ -59,7 +59,8 @@ try {
     }
 } catch (Throwable $error) {
     error_log('Dynamic certificate download render failed for certificate ' . (int) $certificate['id'] . ': ' . $error->getMessage());
+    api_error('This certificate could not be regenerated with the current template and branding. Please retry or contact an administrator.', 500);
 }
 
 $downloadName = preg_replace('/[^A-Z0-9._-]/', '_', (string) $certificate['certificate_number']) . '-rev-' . (int) $certificate['revision'] . '.pdf';
-stream_download($path, $downloadName, 'application/pdf', true);
+stream_download($path, $downloadName, 'application/pdf', true, true);

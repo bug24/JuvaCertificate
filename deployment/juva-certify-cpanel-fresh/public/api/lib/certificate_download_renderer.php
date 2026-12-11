@@ -8,9 +8,11 @@ function certificate_revision_authentication(array $revision): array
 {
     $inspectorKey = (string) ($revision['inspector_signature_path_snapshot'] ?? '');
     $authenticatorKey = (string) ($revision['authenticator_signature_path_snapshot'] ?? '');
-    $stampKey = (string) ($revision['company_stamp_path_snapshot'] ?? '');
-    $stampPath = $stampKey !== '' ? resolve_storage_path($stampKey) : null;
-    if (!$stampPath) [$stampPath, $stampKey] = certificate_active_company_stamp();
+    // Company branding is intentionally live across certificate downloads:
+    // regenerated older certificates must use the currently active stamp.
+    [$activeStampPath, $activeStampKey] = certificate_active_company_stamp();
+    $stampPath = $activeStampPath;
+    $stampKey = $activeStampPath ? (string) $activeStampKey : '';
     return [
         'inspector_signature_path' => $inspectorKey !== '' ? resolve_storage_path($inspectorKey) : null,
         'inspector_signature_source' => (string) ($revision['inspector_signature_source'] ?? 'none'),
@@ -57,17 +59,16 @@ function certificate_render_existing_download(array $certificate): ?string
     $supported = ['ccu_visual','chain_block','endless_round_webbing_sling','lever_hoist','flat_webbing_sling','eye_bolt','shackles','hook','mpi_spreader_bar','general_lifting_accessory','general_thorough_examination'];
     if (!in_array($family, $supported, true)) return null;
 
-    $revisionStmt = db()->prepare('SELECT * FROM certificate_revisions WHERE certificate_id=? AND revision=? LIMIT 1');
-    $revisionStmt->execute([(int) $certificate['id'], (int) $certificate['revision']]);
-    $revision = $revisionStmt->fetch();
-    if (!$revision) return null;
-
     $fieldStmt = db()->prepare('SELECT f.field_key,f.label,f.field_type,f.is_required,f.pdf_section,iv.value_text FROM form_fields f LEFT JOIN inspection_values iv ON iv.field_id=f.id AND iv.inspection_id=? WHERE f.template_id=? ORDER BY f.sort_order,f.id');
     $fieldStmt->execute([(int) $inspection['id'], (int) $inspection['form_template_id']]);
     $rows = $fieldStmt->fetchAll() ?: [];
     $itemStmt = db()->prepare('SELECT section_key,row_index,column_key,value_text FROM inspection_items WHERE inspection_id=? ORDER BY section_key,row_index,id');
     $itemStmt->execute([(int) $inspection['id']]);
     $items = $itemStmt->fetchAll() ?: [];
+
+    $revisionStmt = db()->prepare('SELECT * FROM certificate_revisions WHERE certificate_id=? AND revision=? LIMIT 1');
+    $revisionStmt->execute([(int) $certificate['id'], (int) $certificate['revision']]);
+    $revision = $revisionStmt->fetch();
 
     $number = (string) $certificate['certificate_number'];
     $revisionNumber = (int) $certificate['revision'];
@@ -88,7 +89,16 @@ function certificate_render_existing_download(array $certificate): ?string
     elseif ($family === 'general_lifting_accessory') $payload = general_lifting_accessory_payload($inspection,$rows,$items,$number,$revisionNumber,$verify,$issued,$expiry);
     else $payload = general_thorough_examination_payload($inspection,$rows,$number,$revisionNumber,$verify,$issued,$expiry);
 
-    $authentication = certificate_revision_authentication($revision);
+    if ($revision) {
+        $authentication = certificate_revision_authentication($revision);
+    } else {
+        // Certificates issued before revision snapshots existed still need to
+        // be renderable so current branding can be applied to their downloads.
+        $attachmentStmt = db()->prepare('SELECT id,attachment_type,file_name,file_path,mime_type,file_size FROM inspection_attachments WHERE inspection_id=? ORDER BY id');
+        $attachmentStmt->execute([(int) $inspection['id']]);
+        $attachments = $attachmentStmt->fetchAll() ?: [];
+        $authentication = certificate_authentication_assets($inspection, $rows, $attachments);
+    }
     $payload = certificate_apply_revision_identity($payload, $authentication);
     $payload['status'] = certificate_effective_status($certificate);
 

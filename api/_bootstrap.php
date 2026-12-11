@@ -810,7 +810,7 @@ function resolve_storage_path(string $key): ?string
     return null;
 }
 
-function stream_download(string $absolutePath, string $downloadName, string $contentType, bool $inline = true): void
+function stream_download(string $absolutePath, string $downloadName, string $contentType, bool $inline = true, bool $noCache = false): void
 {
     if (!is_file($absolutePath)) {
         api_error('File not found.', 404);
@@ -819,7 +819,7 @@ function stream_download(string $absolutePath, string $downloadName, string $con
     header('Content-Type: ' . $contentType);
     header('Content-Length: ' . (string) filesize($absolutePath));
     header('Content-Disposition: ' . ($inline ? 'inline' : 'attachment') . '; filename="' . rawurlencode($downloadName) . '"');
-    header('Cache-Control: private, max-age=60');
+    header($noCache ? 'Cache-Control: no-store, no-cache, must-revalidate, max-age=0' : 'Cache-Control: private, max-age=60');
     readfile($absolutePath);
     exit;
 }
