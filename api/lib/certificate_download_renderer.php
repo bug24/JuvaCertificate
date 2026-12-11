@@ -9,8 +9,16 @@ function certificate_revision_authentication(array $revision): array
     $inspectorKey = (string) ($revision['inspector_signature_path_snapshot'] ?? '');
     $authenticatorKey = (string) ($revision['authenticator_signature_path_snapshot'] ?? '');
     $stampKey = (string) ($revision['company_stamp_path_snapshot'] ?? '');
-    $stampPath = $stampKey !== '' ? resolve_storage_path($stampKey) : null;
-    if (!$stampPath) [$stampPath, $stampKey] = certificate_active_company_stamp();
+    // The configured active stamp is current branding and should appear on
+    // regenerated downloads of older certificates as well. Keep the archived
+    // snapshot only as a fallback when no active stamp is configured.
+    [$activeStampPath, $activeStampKey] = certificate_active_company_stamp();
+    if ($activeStampPath) {
+        $stampPath = $activeStampPath;
+        $stampKey = (string) $activeStampKey;
+    } else {
+        $stampPath = $stampKey !== '' ? resolve_storage_path($stampKey) : null;
+    }
     return [
         'inspector_signature_path' => $inspectorKey !== '' ? resolve_storage_path($inspectorKey) : null,
         'inspector_signature_source' => (string) ($revision['inspector_signature_source'] ?? 'none'),
