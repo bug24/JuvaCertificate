@@ -22,6 +22,8 @@ function describeApiFailure(error: string | null | undefined, validation: unknow
 type Props = {
   csrf: string;
   openInspectionId?: number | null;
+  initialView?: "register" | "new";
+  onBackToRegister?: () => void;
   user: UserLike;
   apiBase: string;
   request: ApiRequest;
@@ -154,7 +156,8 @@ function stepErrors(step: number, form: Record<string, string>, fields: RecordRo
   return errors;
 }
 
-export function EnhancedInspectionWorkflowPage({ csrf, user, apiBase, request, openInspectionId }: Props) {
+export function EnhancedInspectionWorkflowPage({ csrf, user, apiBase, request, openInspectionId, initialView = "new", onBackToRegister }: Props) {
+  const [showWizard, setShowWizard] = useState(initialView === "new");
   const [rows, setRows] = useState<RecordRow[]>([]);
   const [clients, setClients] = useState<RecordRow[]>([]);
   const [equipment, setEquipment] = useState<RecordRow[]>([]);
@@ -737,6 +740,7 @@ export function EnhancedInspectionWorkflowPage({ csrf, user, apiBase, request, o
   }
 
   async function editInspection(id: number) {
+    setShowWizard(true);
     setError("");
     const res = await request<{ inspection: RecordRow; fields: RecordRow[]; sections?: RecordRow[]; items?: ItemRows; attachments?: RecordRow[]; comments?: RecordRow[] }>(`/inspections/detail.php?id=${encodeURIComponent(String(id))}`);
     if (res.error || !res.data) {
@@ -756,14 +760,17 @@ export function EnhancedInspectionWorkflowPage({ csrf, user, apiBase, request, o
 
   useEffect(() => {
     if (openInspectionId) {
+      setShowWizard(true);
       void editInspection(openInspectionId);
       return;
     }
     resetWizard();
-  }, [openInspectionId]);
+    if (initialView === "register") setShowWizard(false);
+  }, [openInspectionId, initialView]);
   useEffect(() => { if (form.id) void refreshReadiness(Number(form.id)); }, [form.id]);
 
   async function cloneInspection(id: number) {
+    setShowWizard(true);
     setError("");
     const res = await request<{ inspection: RecordRow; fields: RecordRow[]; sections?: RecordRow[]; items?: ItemRows; source_reference?: string }>(
       "/inspections/clone.php",
@@ -858,20 +865,21 @@ export function EnhancedInspectionWorkflowPage({ csrf, user, apiBase, request, o
 
   return <>
 
-    <div className="page-heading workflow-heading" ref={wizardTopRef}>
+    {showWizard ? <div className="page-heading workflow-heading" ref={wizardTopRef}>
       <div>
         <p className="eyebrow">INSPECTION WORKFLOW</p>
         <h1>{isEditingDraft ? "Update inspection draft" : "New inspection wizard"}</h1>
         <span>{privilegedSubmitter ? "Privileged admin submissions can issue certificates immediately after validation." : "Build the inspection in guided steps, then send it for review."}</span>
       </div>
-    </div>
+      <button className="secondary-button" type="button" onClick={() => { if (initialView === "new") onBackToRegister?.(); else { resetWizard(); setShowWizard(false); } }}>Back to inspections</button>
+    </div> : <div className="page-heading"><div><p className="eyebrow">INSPECTION RECORDS</p><h1>Inspections</h1><span>Search, review and manage existing inspection records.</span></div></div>}
 
     {error && <div className="inline-alert form-error">{error}</div>}
     {message && <div className="inline-alert form-success">{message}</div>}
     {previewUrl && <div className="workflow-result-actions"><a className="secondary-button" href={previewUrl} target="_blank" rel="noreferrer">Open prepared preview</a></div>}
     {issuedCertificate && <div className="workflow-result-actions"><strong>Certificate {issuedCertificate.certificate_number} issued.</strong>{issuedCertificate.pdf_url && <a className="primary-button" href={issuedCertificate.pdf_url} target="_blank" rel="noreferrer">Open issued certificate</a>}{issuedCertificate.verification_url && <a className="secondary-button" href={issuedCertificate.verification_url} target="_blank" rel="noreferrer">Open verification page</a>}{issuedCertificate.qr_url && <a className="secondary-button" href={issuedCertificate.qr_url} target="_blank" rel="noreferrer">Open QR</a>}</div>}
 
-    <div className="workflow-shell">
+    {showWizard && <div className="workflow-shell">
       <div className="wizard-stepper" role="tablist" aria-label="Inspection wizard steps">
         {wizardSteps.map((wizardStep, index) => {
           const active = index === step;
@@ -987,9 +995,9 @@ export function EnhancedInspectionWorkflowPage({ csrf, user, apiBase, request, o
           </div>
         </div>
       </Panel>
-    </div>
+    </div>}
 
-    <Panel title="Inspection register" action={<button className="secondary-button" type="button" onClick={() => void load()}><Search size={16} />Refresh</button>}>
+    {initialView !== "new" && <Panel title="Inspection register" action={<button className="secondary-button" type="button" onClick={() => void load()}><Search size={16} />Refresh</button>}>
       <div className="inspection-register-tools">
         <label><Search size={16}/><input value={searchQuery} onChange={(e)=>setSearchQuery(e.target.value)} placeholder="Search reference, client, equipment or category"/></label>
         <select value={statusFilter} onChange={(e)=>setStatusFilter(e.target.value)}><option value="">All statuses</option><option value="correction">My corrections required</option><option value="draft">Draft</option><option value="submitted">Submitted</option><option value="approved">Approved</option><option value="issued">Issued</option><option value="expired">Expired</option><option value="revoked">Revoked</option></select>
@@ -1040,7 +1048,7 @@ export function EnhancedInspectionWorkflowPage({ csrf, user, apiBase, request, o
           </tbody>
         </table>
       </div>
-    </Panel>
+    </Panel>}
   </>;
 }
 
