@@ -997,7 +997,7 @@ export function EnhancedInspectionWorkflowPage({ csrf, user, apiBase, request, o
         {can(user, "inspections.delete") && <div className="row-actions"><span>{selectedInspectionIds.size} selected</span><button className="danger-button" type="button" disabled={deleteBusy || selectedInspectionIds.size === 0} onClick={() => void deleteInspections(Array.from(selectedInspectionIds))}><Trash2 size={15}/>{deleteBusy ? "Deleting..." : "Delete selected"}</button><button className="link-button" type="button" disabled={deleteBusy || selectedInspectionIds.size === 0} onClick={() => setSelectedInspectionIds(new Set())}>Clear</button></div>}
       </div>
       <div className="table-scroll inspection-register-scroll">
-        <table className="inspection-register-table">
+        <table className={`inspection-register-table ${can(user, "inspections.delete") ? "inspection-register-selectable" : ""}`}>
           <thead>
             <tr>
               {can(user, "inspections.delete") && <th><input type="checkbox" aria-label="Select all filtered inspections" checked={filteredRows.length > 0 && filteredRows.every((row) => selectedInspectionIds.has(Number(row.id)))} onChange={(event) => setSelectedInspectionIds((current) => { const next = new Set(current); filteredRows.forEach((row) => { const id = Number(row.id); if (event.target.checked) next.add(id); else next.delete(id); }); return next; })}/></th>}
@@ -1009,7 +1009,7 @@ export function EnhancedInspectionWorkflowPage({ csrf, user, apiBase, request, o
               <th>Date</th>
               <th>Status</th>
               <th>Reviewer notes</th>
-              <th>Actions</th>
+              <th className="inspection-actions-heading">Actions</th>
             </tr>
           </thead>
           <tbody>

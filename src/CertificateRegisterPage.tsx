@@ -7,7 +7,7 @@ type ApiResponse<T> = { data: T | null; error: string | null; validation?: unkno
 type ApiRequest = <T>(path: string, options?: RequestInit, csrf?: string) => Promise<ApiResponse<T>>;
 type Row = Record<string, any>;
 type FilterState = { q: string; client_id: string; category_id: string; status: string; inspection_from: string; inspection_to: string };
-type Props = { csrf: string; user: UserLike; request: ApiRequest; apiBase: string; onOpenInspection?: (id: number) => void };
+type Props = { csrf: string; user: UserLike; request: ApiRequest; apiBase: string; onOpenInspection?: (id: number) => void; archiveOnly?: boolean };
 
 const emptyFilters: FilterState = { q: "", client_id: "", category_id: "", status: "", inspection_from: "", inspection_to: "" };
 const can = (u: UserLike, permission: string) => u.role.permissions.includes("*") || u.role.permissions.includes(permission);
@@ -15,7 +15,7 @@ function tone(status: string) { const value = status.toLowerCase(); if (["valid"
 function StatusBadge({ status }: { status: string }) { return <span className={`status-badge status-${tone(status)}`}>{status}</span>; }
 function Panel({ title, action, children }: { title: string; action?: ReactNode; children: ReactNode }) { return <section className="panel"><header className="panel-header"><h2>{title}</h2>{action}</header>{children}</section>; }
 
-export function EnhancedCertificateRegisterPage({ csrf, user, request, apiBase, onOpenInspection }: Props) {
+export function EnhancedCertificateRegisterPage({ csrf, user, request, apiBase, onOpenInspection, archiveOnly = false }: Props) {
   const [certs, setCerts] = useState<Row[]>([]);
   const [inspections, setInspections] = useState<Row[]>([]);
   const [detailSelection, setDetailSelection] = useState<Row | null>(null);
@@ -33,10 +33,6 @@ export function EnhancedCertificateRegisterPage({ csrf, user, request, apiBase, 
   const [batchBusy, setBatchBusy] = useState(false);
   const [deleteBusy, setDeleteBusy] = useState(false);
   const selectAllRef = useRef<HTMLInputElement>(null);
-  const certificatesSectionRef = useRef<HTMLElement>(null);
-  const archiveSectionRef = useRef<HTMLElement>(null);
-  const printSectionRef = useRef<HTMLFormElement>(null);
-  const [activeSection, setActiveSection] = useState<"certificates" | "archive" | "print">("certificates");
   const canIssue = can(user, "certificates.issue") || ["super-admin", "operations-admin"].includes(user.role.slug);
   const canDelete = can(user, "certificates.delete");
   const canRenew = can(user, "inspections.create") || can(user, "inspections.edit");
@@ -136,24 +132,13 @@ export function EnhancedCertificateRegisterPage({ csrf, user, request, apiBase, 
   function primaryActions(certificate: Row) { return <div className="archive-primary-actions" onClick={(event) => event.stopPropagation()}><button className="compact-action" onClick={() => void openPdf(certificate)}><FileBadge size={14} /><span className="action-label">Open</span></button><a className="compact-action" href={certificate.verification_url} target="_blank" rel="noreferrer"><ExternalLink size={14} /><span className="action-label">Verify</span></a>{canDelete && <button className="compact-action danger-link" disabled={deleteBusy} aria-label={`Delete ${certificate.certificate_number}`} title="Delete certificate" onClick={() => void deleteCertificates([Number(certificate.id)])}><Trash2 size={14} /><span className="action-label">Delete</span></button>}</div>; }
   function drawerActions(certificate: Row) { return <div className="certificate-drawer-actions"><button className="secondary-button" onClick={() => void openPdf(certificate)}><FileBadge size={14} />Open Certificate</button><a className="secondary-button" href={certificate.verification_url} target="_blank" rel="noreferrer"><ExternalLink size={14} />Verification page</a>{(certificate.qr_url || certificate.barcode_path) && <a className="secondary-button" href={certificate.qr_url || certificate.barcode_path} target="_blank" rel="noreferrer"><QrCode size={14} />Open QR</a>}<button className="secondary-button" onClick={() => onOpenInspection?.(Number(certificate.inspection_id))}><Pencil size={14} />View inspection</button>{canRenew && <button className="secondary-button" onClick={() => void renew(certificate)}><CopyPlus size={14} />Clone / Renew</button>}{canIssue && <button className="secondary-button" onClick={() => void createRevision(certificate)}>Create revision</button>}{canIssue && <button className="secondary-button" onClick={() => void repair(certificate)}>Repair issuance</button>}{canIssue && String(certificate.status) !== "revoked" && <button className="danger-button" onClick={() => void revoke(Number(certificate.id))}>Revoke</button>}{canDelete && <button className="danger-button" disabled={deleteBusy} onClick={() => void deleteCertificates([Number(certificate.id)])}><Trash2 size={15} />Delete certificate</button>}</div>; }
   const active = useMemo(() => certs.filter((certificate) => String(certificate.status) === "valid").length, [certs]);
-  function navigateToSection(section: "certificates" | "archive" | "print") {
-    setActiveSection(section);
-    const target = section === "certificates" ? certificatesSectionRef.current : section === "archive" ? archiveSectionRef.current : printSectionRef.current;
-    target?.scrollIntoView({ behavior: "smooth", block: "start" });
-  }
-
   return <>
-    <div className="page-heading"><div><p className="eyebrow">CERTIFICATE GENERATION</p><h1>Certificates</h1><span>{total} certificate(s) found - {active} valid on this page</span></div></div>
-    <nav className="certificate-section-nav" aria-label="Certificate sections">
-      <button className={activeSection === "certificates" ? "active" : ""} aria-current={activeSection === "certificates" ? "page" : undefined} onClick={() => navigateToSection("certificates")}>Certificates</button>
-      <button className={activeSection === "archive" ? "active" : ""} aria-current={activeSection === "archive" ? "page" : undefined} onClick={() => navigateToSection("archive")}>Archive</button>
-      <button className={activeSection === "print" ? "active" : ""} aria-current={activeSection === "print" ? "page" : undefined} onClick={() => navigateToSection("print")}>Print Certificates</button>
-    </nav>
+    <div className="page-heading"><div><p className="eyebrow">{archiveOnly ? "CERTIFICATE ARCHIVE" : "CERTIFICATE GENERATION"}</p><h1>{archiveOnly ? "Download/Print Certificates" : "Certificates"}</h1><span>{total} certificate(s) found - {active} valid on this page</span></div></div>
     {error && <div className="inline-alert form-error"><span>{error}</span><button onClick={() => setError("")}><X size={16} /></button></div>}
     {message && <div className="inline-alert form-success">{message}</div>}
-    <section ref={certificatesSectionRef} className="certificate-section-anchor"><Panel title="Approved inspections ready for certificate"><div className="table-scroll"><table><thead><tr><th>Reference</th><th>Client</th><th>Equipment</th><th>Type</th><th>Status</th><th /></tr></thead><tbody>{inspections.map((row) => <tr key={row.id} className="clickable-row" onClick={() => onOpenInspection?.(Number(row.id))}><td className="mono">{row.reference}</td><td>{row.client_name}</td><td>{row.asset_code} - {row.equipment_name}</td><td>{row.category_name}</td><td><StatusBadge status={row.status} /></td><td onClick={(event) => event.stopPropagation()}>{canIssue && <button className="primary-button" onClick={() => { const certificate = certs.find((item) => Number(item.inspection_id) === Number(row.id)); if (row.status === "issued" && certificate) void openPdf(certificate); else void generate(Number(row.id)); }}>{row.status === "issued" ? "Open Certificate" : "Check & issue"}</button>}</td></tr>)}</tbody></table></div></Panel></section>
-    <section ref={archiveSectionRef} className="certificate-section-anchor"><Panel title="Issued certificate archive">
-      <form ref={printSectionRef} className="archive-filter-form certificate-section-anchor" onSubmit={applyFilters}>
+    {!archiveOnly && <section className="certificate-section-anchor"><Panel title="Approved inspections ready for certificate"><div className="table-scroll"><table><thead><tr><th>Reference</th><th>Client</th><th>Equipment</th><th>Type</th><th>Status</th><th /></tr></thead><tbody>{inspections.map((row) => <tr key={row.id} className="clickable-row" onClick={() => onOpenInspection?.(Number(row.id))}><td className="mono">{row.reference}</td><td>{row.client_name}</td><td>{row.asset_code} - {row.equipment_name}</td><td>{row.category_name}</td><td><StatusBadge status={row.status} /></td><td onClick={(event) => event.stopPropagation()}>{canIssue && <button className="primary-button" onClick={() => { const certificate = certs.find((item) => Number(item.inspection_id) === Number(row.id)); if (row.status === "issued" && certificate) void openPdf(certificate); else void generate(Number(row.id)); }}>{row.status === "issued" ? "Open Certificate" : "Check & issue"}</button>}</td></tr>)}</tbody></table></div></Panel></section>}
+    {archiveOnly && <section className="certificate-section-anchor"><Panel title="Issued certificate archive">
+      <form className="archive-filter-form" onSubmit={applyFilters}>
         <label className="archive-search"><span>Search</span><div><Search size={16} /><input value={filters.q} onChange={(event) => setFilters({ ...filters, q: event.target.value })} placeholder="Certificate, client, equipment, serial or inspector" /></div></label>
         <label><span>Client</span><select value={filters.client_id} onChange={(event) => setFilters({ ...filters, client_id: event.target.value })}><option value="">All clients</option>{filterOptions.clients.map((client) => <option key={client.id} value={client.id}>{client.name}</option>)}</select></label>
         <label><span>Category</span><select value={filters.category_id} onChange={(event) => setFilters({ ...filters, category_id: event.target.value })}><option value="">All categories</option>{filterOptions.categories.map((category) => <option key={category.id} value={category.id}>{category.name}</option>)}</select></label>
@@ -170,7 +155,7 @@ export function EnhancedCertificateRegisterPage({ csrf, user, request, apiBase, 
         {!certs.length && <div className="empty-state"><Search size={32} /><strong>No matching certificates</strong><span>Change the filters and apply again.</span></div>}
       </div>
       <div className="pagination"><button disabled={page <= 1} onClick={() => setPage((current) => current - 1)}>Previous</button><span>Page {page} of {pages} - page checkbox selects {certs.length} visible result(s) only</span><button disabled={page >= pages} onClick={() => setPage((current) => current + 1)}>Next</button></div>
-    </Panel></section>
+    </Panel></section>}
     {detail?.certificate && detailSelection && <div className="drawer-backdrop" onClick={() => { setDetailSelection(null); setDetail(null); }}><aside className="record-drawer" onClick={(event) => event.stopPropagation()}><header><div><span className="eyebrow">CERTIFICATE RECORD</span><h2>{detail.certificate.certificate_number}</h2><p>{detail.certificate.client_name} - {detail.certificate.asset_code} - {detail.certificate.equipment_name}</p></div><button className="icon-button" onClick={() => { setDetailSelection(null); setDetail(null); }} title="Close"><X size={20} /></button></header><dl className="record-detail-list"><div><dt>Status</dt><dd><StatusBadge status={detail.certificate.status} /></dd></div><div><dt>Revision</dt><dd>v{detail.certificate.revision}</dd></div><div><dt>Inspection</dt><dd className="mono">{detail.certificate.inspection_reference}</dd></div><div><dt>Issued</dt><dd>{detail.certificate.issued_at}</dd></div><div><dt>Expires</dt><dd>{detail.certificate.expires_at}</dd></div><div><dt>Inspector</dt><dd>{detail.certificate.inspector_name}</dd></div></dl>{drawerActions(detail.certificate)}<h3>Notification delivery</h3><div className="notification-list">{notifications.length === 0 && <p>No notification has been queued for this certificate.</p>}{notifications.map((notice) => <div className="notification-row" key={notice.id}><span>{notice.recipient_email}</span><StatusBadge status={notice.status} /><small>Revision {notice.revision} - Attempts {notice.attempts}/{notice.max_attempts}{notice.last_error ? ` - ${notice.last_error}` : ""}</small>{canIssue && notice.status !== "sent" && <button className="secondary-button" onClick={() => void resend(Number(notice.id))}><Mail size={14} />Resend</button>}</div>)}</div><h3>Revision history</h3><div className="revision-list">{(detail.revisions || []).map((revision: Row) => <div key={revision.revision}><strong>v{revision.revision}</strong><span>{revision.created_at}</span><code>{String(revision.pdf_hash).slice(0, 16)}...</code></div>)}</div></aside></div>}
   </>;
 }
