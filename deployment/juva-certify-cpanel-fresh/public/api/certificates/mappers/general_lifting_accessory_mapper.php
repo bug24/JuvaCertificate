@@ -147,5 +147,17 @@ function general_lifting_accessory_payload(array $inspection, array $rows, array
     $payload = eye_bolt_payload($inspection, $rows, $items, $number, $revision, $verifyUrl, $issuedAt, $expiry);
     $payload['fields'] = general_lifting_accessory_field_map($rows);
     $payload['items'] = general_lifting_accessory_item_rows($items);
+    foreach ($payload['items'] as $index => &$item) {
+        $savedSerial = trim((string) ($item['serial_number'] ?? ''));
+        if ($savedSerial !== '' && $savedSerial !== (string) ($index + 1)) {
+            $savedIdentification = trim((string) ($item['identification_number'] ?? ''));
+            if ($savedIdentification !== '') {
+                $item['description'] = $savedIdentification;
+            }
+            $item['identification_number'] = $savedSerial;
+        }
+    }
+    unset($item);
+    $payload['auto_serial_number'] = true;
     return $payload;
 }
