@@ -441,7 +441,7 @@ function ccu_render_certificate_pdf(string $path, array $payload): void
     $putPng($assetDir . '/bsi-logo.png', $sx(94), $footerY + $sy(6), $sx(61), $sy(47), 100);
     $putPng($assetDir . '/asnt-logo.png', $sx(155), $footerY, $sx(60), $sy(58), 100);
     $putPng($assetDir . '/acebi-logo.png', $sx(260), $footerY + $sy(7), $sx(73), $sy(47), 100);
-    $putFittedImage($authentication['company_stamp_path'] ?? null, $sx(340), $footerY + $sy(2), $sx(230), $sy(80));
+    $putFittedImage($authentication['company_stamp_path'] ?? null, $sx(340), $footerY + $sy(2), $sx(242), $sy(84));
 
     $qrBoxX = $sx(586);
     $qrBoxY = $footerY;

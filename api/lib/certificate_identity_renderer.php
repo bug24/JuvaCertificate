@@ -18,11 +18,18 @@ function certificate_render_stamp_with_signature($target, ?string $stampPath, ?s
 
     $stampWidth = imagesx($stamp);
     $stampHeight = imagesy($stamp);
-    $scale = min($width / $stampWidth, $height / $stampHeight);
+    // A modest global enlargement keeps the stamp more legible on every
+    // certificate family while retaining its template-specific placement.
+    $scale = min(($width * 1.08) / $stampWidth, ($height * 1.08) / $stampHeight);
     $drawWidth = max(1, (int) round($stampWidth * $scale));
     $drawHeight = max(1, (int) round($stampHeight * $scale));
-    $drawX = $x + (int) floor(($width - $drawWidth) / 2);
-    $drawY = $y + (int) floor(($height - $drawHeight) / 2);
+    $centerX = $x + (int) floor($width / 2);
+    $centerY = $y + (int) floor($height / 2);
+    $drawX = $centerX - (int) floor($drawWidth / 2);
+    $drawY = $centerY - (int) floor($drawHeight / 2);
+    // Keep the slight enlargement inside the page canvas.
+    $drawX = max(0, min($drawX, imagesx($target) - $drawWidth));
+    $drawY = max(0, min($drawY, imagesy($target) - $drawHeight));
     imagecopyresampled($target, $stamp, $drawX, $drawY, 0, 0, $drawWidth, $drawHeight, $stampWidth, $stampHeight);
     imagedestroy($stamp);
 

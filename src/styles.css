@@ -74,7 +74,8 @@ button { cursor: pointer; }
 .sidebar-footer div:nth-child(2) { display: grid; }
 .sidebar-footer strong { color: white; font-size: 11px; }
 .sidebar-footer small { color: #817b79; font-size: 9px; }
-.sidebar-footer button { border: 0; color: #aaa; background: transparent; }
+.sidebar-footer button { display: inline-flex; align-items: center; gap: 5px; border: 0; padding: 5px 0 5px 5px; color: #d7d3d1; background: transparent; font-size: 10px; cursor: pointer; }
+.sidebar-footer button:hover { color: white; }
 .app-main { width: calc(100% - 256px); margin-left: 256px; }
 .topbar { position: sticky; z-index: 20; top: 0; height: 64px; display: flex; align-items: center; justify-content: space-between; padding: 0 24px; border-bottom: 1px solid var(--line); background: #fffdfcdd; backdrop-filter: blur(12px); }
 .topbar > div { display: flex; align-items: center; gap: 12px; }

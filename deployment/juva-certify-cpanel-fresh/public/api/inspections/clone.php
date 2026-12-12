@@ -16,8 +16,8 @@ $source = fetch_inspection_for_user($sourceId, $user);
 if (!$source) {
     api_error('Inspection not found.', 404);
 }
-if (!in_array((string) $source['status'], ['approved', 'correction', 'issued', 'expired', 'revoked'], true)) {
-    api_error('Only approved, returned, issued, expired or revoked inspections can be cloned for renewal.', 422, ['inspection_id' => 'This record is not eligible for renewal.']);
+if (!in_array((string) $source['status'], ['draft', 'approved', 'correction', 'issued', 'expired', 'revoked'], true)) {
+    api_error('This inspection status cannot be cloned.', 422, ['inspection_id' => 'This record is not eligible for cloning.']);
 }
 
 $clientStmt = db()->prepare('SELECT id, short_code, name FROM clients WHERE id = ? LIMIT 1');
@@ -93,7 +93,7 @@ try {
     }
 
     $comment = $pdo->prepare('INSERT INTO inspection_comments (inspection_id, user_id, comment_type, comment_text, created_at) VALUES (?, ?, ?, ?, ?)');
-    $comment->execute([$newInspectionId, (int) $user['id'], 'status', 'Renewal draft cloned from inspection ' . $source['reference'] . '.', now_sql()]);
+    $comment->execute([$newInspectionId, (int) $user['id'], 'status', 'Draft cloned from inspection ' . $source['reference'] . '.', now_sql()]);
     $pdo->commit();
 } catch (Throwable $e) {
     if ($pdo->inTransaction()) {

@@ -344,6 +344,11 @@ function current_user(): ?array
     if (!empty($_SESSION['user_id']) && !empty($_SESSION['authenticated_at'])) {
         $expires = (int) $_SESSION['authenticated_at'] + ((int) $config['session_hours'] * 3600);
         if (time() > $expires) {
+            // A remembered device may still have a valid rotating token. Keep
+            // this PHP session active while rebuilding it with a fresh ID.
+            $_SESSION = [];
+            $restoredUser = restore_from_remember_token();
+            if ($restoredUser) return $restoredUser;
             clear_auth_session();
             return null;
         }
