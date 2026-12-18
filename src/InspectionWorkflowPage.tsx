@@ -347,6 +347,8 @@ export function EnhancedInspectionWorkflowPage({ csrf, user, apiBase, request, o
       standard: String(selectedEquipment.reference_standard || ""),
       date_of_manufacture: String(selectedEquipment.manufacture_date_value || selectedEquipment.manufacture_date || ""),
       date_of_previous_examination: String(selectedEquipment.previous_examination_date || ""),
+      date_of_last_examination: String(selectedEquipment.previous_examination_date || ""),
+      equipment_id_number: String(selectedEquipment.serial_number || ""),
       safe_working_load: String(selectedEquipment.safe_working_load || ""),
     };
     setValues((current) => {
@@ -355,9 +357,9 @@ export function EnhancedInspectionWorkflowPage({ csrf, user, apiBase, request, o
       for (const field of fields) {
         const key = String(field.field_key || "");
         const currentValue = String(next[String(field.id)] || "");
-        const missingPreviousExamination = key === "date_of_previous_examination" && !hasPreviousExamination;
-        const equipmentLinkedDate = key === "date_of_previous_examination" && hasPreviousExamination;
-        if (Object.prototype.hasOwnProperty.call(authoritative, key) && !missingPreviousExamination && (isShackles || equipmentLinkedDate ? currentValue !== authoritative[key] : !currentValue.trim() && Boolean(authoritative[key]))) {
+        const missingPreviousExamination = ["date_of_previous_examination", "date_of_last_examination"].includes(key) && !hasPreviousExamination;
+        const equipmentLinkedValue = (key === "equipment_id_number" && Boolean(selectedEquipment.serial_number)) || (key === "date_of_previous_examination" && hasPreviousExamination) || (key === "date_of_last_examination" && hasPreviousExamination);
+        if (Object.prototype.hasOwnProperty.call(authoritative, key) && !missingPreviousExamination && (isShackles || equipmentLinkedValue ? currentValue !== authoritative[key] : !currentValue.trim() && Boolean(authoritative[key]))) {
           next[String(field.id)] = authoritative[key];
           changed = true;
         }
@@ -482,7 +484,8 @@ export function EnhancedInspectionWorkflowPage({ csrf, user, apiBase, request, o
     const placeholder = field.placeholder_text || "";
     const key = String(field.field_key || "");
     const authoritativePreviousDate = hasPreviousExamination && ["date_of_previous_examination", "previous_examination_date", "date_of_last_examination", "last_thorough_examination_date", "date_last_examined"].includes(key);
-    const authoritative = authoritativePreviousDate || (isShackles && ["client_address", "inspection_location", "accessory_type", "manufacturer", "standard", "date_of_manufacture", "safe_working_load"].includes(key));
+    const authoritativeEquipmentId = Boolean(selectedEquipment?.serial_number) && key === "equipment_id_number";
+    const authoritative = authoritativePreviousDate || authoritativeEquipmentId || (isShackles && ["client_address", "inspection_location", "accessory_type", "manufacturer", "standard", "date_of_manufacture", "safe_working_load"].includes(key));
     if (partialDateKey(key)) return <PartialDateInput value={value} disabled={authoritative} onChange={(next) => setDynamicValue(Number(field.id), next)} />;
     if (type === "textarea") return <textarea value={value} onChange={(e) => setDynamicValue(Number(field.id), e.target.value)} placeholder={placeholder} />;
     if (type === "select" || type === "pass_fail") {

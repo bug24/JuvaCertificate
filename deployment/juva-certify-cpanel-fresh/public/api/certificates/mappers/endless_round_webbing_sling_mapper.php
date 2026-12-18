@@ -121,6 +121,16 @@ function endless_round_webbing_sling_payload(array $inspection, array $rows, str
 {
     global $config;
     $fields = endless_round_webbing_sling_field_map($rows);
+    $equipmentId = trim((string) ($inspection['equipment_serial_number'] ?? ''));
+    if ($equipmentId !== '') {
+        $fields['equipment_id_number'] = $equipmentId;
+    } elseif (trim((string) ($fields['equipment_id_number'] ?? '')) === '') {
+        $fields['equipment_id_number'] = trim((string) ($inspection['asset_code'] ?? ''));
+    }
+    $previousExamination = trim((string) ($inspection['previous_examination_date'] ?? ''));
+    if ($previousExamination !== '') {
+        $fields['date_of_last_examination'] = $previousExamination;
+    }
     return [
         'fields' => $fields,
         'certificate_number' => $number,

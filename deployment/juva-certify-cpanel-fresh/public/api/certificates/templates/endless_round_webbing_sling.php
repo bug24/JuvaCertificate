@@ -94,58 +94,56 @@ function endless_round_webbing_sling_render_certificate_pdf(string $path, array 
     $cell($im, $x, $y, 722, 105, "NAME AND ADDRESS OF EMPLOYER FOR WHOM THE THOROUGH EXAMINATION WAS MADE:\n" . strtoupper((string) $p['client_name']) . "\n" . strtoupper((string) $p['client_address']), 18, $font);
     $cell($im, $x + 722, $y, 722, 105, "ADDRESS OF PREMISES WHERE EXAMINATION WAS MADE\n" . strtoupper($field('premises_address')), 18, $font);
     $y += 105;
-    $leftW = 930; $sideW = 171;
-    $dimensionsLabel = ($p['layout_profile'] ?? '') === 'general_thorough_examination' ? 'DIMENSIONS / SPECIFICATIONS' : 'CHAIN DIMENSIONS';
-    $equipment = "EQUIPMENT: " . strtoupper($field('equipment_type', (string) $p['equipment_name'])) . "\nDESCRIPTION: " . strtoupper($field('equipment_description')) . "\nMANUFACTURER: " . strtoupper($field('manufacturer')) . "\nID NUMBER: " . strtoupper($field('equipment_id_number', (string) $p['asset_code'])) . "\nASSET NUMBER: " . strtoupper($field('asset_number')) . "\n{$dimensionsLabel}: " . strtoupper($field('chain_dimensions')) . "\nSTANDARD: " . strtoupper($field('standard'));
-    imagerectangle($im, $x, $y, $x + $leftW, $y + 205, certificate_color($im, $line));
-    $equipmentLines = explode("\n", $equipment);
-    $equipmentTitle = array_shift($equipmentLines);
-    $fit($im, $equipmentTitle, $x + 8, $y + 7, $leftW - 16, 42, 25, $bold);
-    $fit($im, implode("\n", $equipmentLines), $x + 8, $y + 50, $leftW - 16, 147, 18, $font);
-    $cell($im, $x + $leftW, $y, $sideW, 205, "SAFE WORKING LOAD\n\n" . strtoupper($field('safe_working_load')), 18, $bold, 'center');
-    $cell($im, $x + $leftW + $sideW, $y, $sideW, 205, "DATE OF MANUFACTURE\n\n" . endless_round_webbing_sling_date($field('date_of_manufacture')), 16, $font, 'center');
-    $cell($im, $x + $leftW + ($sideW * 2), $y, $w - $leftW - ($sideW * 2), 205, "DATE OF LAST THOROUGH EXAMINATION\n\n" . endless_round_webbing_sling_date($field('date_of_last_examination')), 15, $font, 'center');
-    $y += 205;
-    $checkY = $y;
-    $half = (int) ($w / 2);
-    $yn($im, $x, $checkY, $half, 116, 'Is this the first examination after installation or assembly at a new site or location?', $field('first_examination_after_installation'));
-    $yn($im, $x, $checkY + 116, $half, 116, 'If yes, has the equipment been installed correctly?', $field('installed_correctly'));
-    $yn($im, $x + $half, $checkY, $w - $half, 58, 'Was the examination carried out within an interval of 6 months?', $field('examined_within_six_months'));
-    $yn($im, $x + $half, $checkY + 58, $w - $half, 58, 'Was the examination carried out within an interval of 12 months?', $field('examined_within_twelve_months'));
-    $yn($im, $x + $half, $checkY + 116, $w - $half, 58, 'Was the examination carried out in accordance with an examination scheme?', $field('examined_under_scheme'));
-    $yn($im, $x + $half, $checkY + 174, $w - $half, 58, 'Was the examination carried out after exceptional circumstances?', $field('examined_after_exceptional_circumstances'));
-    $y += 232;
+    $equipmentW = 780; $loadW = 220; $manufactureW = 220; $lastExamW = $w - $equipmentW - $loadW - $manufactureW; $equipmentH = 170;
+    imagerectangle($im, $x, $y, $x + $equipmentW, $y + $equipmentH, certificate_color($im, $line));
+    $equipmentType = strtoupper($field('equipment_type', (string) $p['equipment_name']));
+    $equipmentDetails = "Equipment: {$equipmentType}\nLength: " . strtoupper($field('length')) . "\nManufacturer: " . strtoupper($field('manufacturer')) . "\nI.D. Number: " . strtoupper($field('equipment_id_number', (string) $p['asset_code'])) . "\nStandard: " . strtoupper($field('standard'));
+    $fit($im, 'Description and identification of the equipment:', $x + 8, $y + 26, $equipmentW - 16, 28, 17, $bold);
+    $fit($im, $equipmentDetails, $x + 8, $y + 55, $equipmentW - 16, $equipmentH - 62, 17, $font);
+    $loadX = $x + $equipmentW;
+    $cell($im, $loadX, $y, $loadW, $equipmentH, "SAFE WORKING LOAD(S):\n\n" . strtoupper($field('safe_working_load')), 17, $bold, 'center');
+    $cell($im, $loadX + $loadW, $y, $manufactureW, $equipmentH, "DATE OF MANUFACTURE IF KNOWN:\n\n" . endless_round_webbing_sling_date($field('date_of_manufacture')), 15, $font, 'center');
+    $cell($im, $loadX + $loadW + $manufactureW, $y, $lastExamW, $equipmentH, "DATE OF LAST THOROUGH EXAMINATION:\n\n" . endless_round_webbing_sling_date($field('date_of_last_examination')), 15, $font, 'center');
+    $y += $equipmentH;
 
-    $cell($im, $x, $y, 440, 88, 'IDENTIFICATION AND DESCRIPTION OF DEFECTS', 17, $bold);
-    $cell($im, $x + 440, $y, $w - 440, 88, $field('defect_description', 'NONE'), 18, $font); $y += 88;
-    $yn($im, $x, $y, $w, 58, 'Is the above a defect which is of immediate danger to persons?', $field('defect_immediate_danger')); $y += 58;
-    $futureDangerQuestion = 'Is the defect not yet dangerous but could become a danger to persons?';
-    if (($p['layout_profile'] ?? '') === 'lever_hoist' && $field('future_danger_description') !== '') {
-        $futureDangerQuestion .= ' ' . strtoupper($field('future_danger_description'));
-    }
-    $yn($im, $x, $y, $w, 58, $futureDangerQuestion, $field('defect_future_danger')); $y += 58;
-    $cell($im, $x, $y, 650, 60, 'DATE BY WHICH CORRECTIVE ACTION MUST BE COMPLETED', 17, $bold);
-    $cell($im, $x + 650, $y, $w - 650, 60, endless_round_webbing_sling_date($field('action_due_date')), 18, $font, 'center'); $y += 60;
+    $half = (int) ($w / 2); $checkY = $y; $checkUnitH = 46; $checkHeaderH = 32;
+    $yn($im, $x, $checkY, $half, 108, 'Is this the first examination after installation or assembly at a new site or location?', $field('first_examination_after_installation'));
+    $yn($im, $x, $checkY + 108, $half, 108, 'If the answer to the above question is YES has the equipment been installed correctly?', $field('installed_correctly'));
+    $cell($im, $x + $half, $checkY, $w - $half, $checkHeaderH, 'Was the examination carried out?', 16, $bold);
+    $yn($im, $x + $half, $checkY + $checkHeaderH, $w - $half, $checkUnitH, 'Within an interval of 6 months?', $field('examined_within_six_months'));
+    $yn($im, $x + $half, $checkY + $checkHeaderH + $checkUnitH, $w - $half, $checkUnitH, 'Within an interval of 12 months?', $field('examined_within_twelve_months'));
+    $yn($im, $x + $half, $checkY + $checkHeaderH + ($checkUnitH * 2), $w - $half, $checkUnitH, 'In accordance with an examination scheme?', $field('examined_under_scheme'));
+    $yn($im, $x + $half, $checkY + $checkHeaderH + ($checkUnitH * 3), $w - $half, $checkUnitH, 'After the occurrence of exceptional circumstances?', $field('examined_after_exceptional_circumstances'));
+    $y += 216;
+
+    $cell($im, $x, $y, $w, 62, 'Identification of any part found to have a defect which is or could become a danger to persons and a description of the defect (if none state NONE): ' . strtoupper($field('defect_description', 'NONE')), 16, $font); $y += 62;
+    $yn($im, $x, $y, $w, 48, 'Is the above a defect which is of immediate danger to persons?', $field('defect_immediate_danger')); $y += 48;
+    $futureDanger = endless_round_webbing_sling_boolean($field('defect_future_danger')) === 'Yes'
+        ? 'YES'
+        : 'NONE (If YES state the date by when)';
+    $cell($im, $x, $y, 1050, 48, 'Is the above a defect which is not yet but could become a danger to persons: ' . $futureDanger, 15, $font);
+    $cell($im, $x + 1050, $y, $w - 1050, 48, 'YES by: ' . endless_round_webbing_sling_date($field('action_due_date')), 15, $font, 'center'); $y += 48;
     foreach ([
-        ['REPAIR, RENEWAL OR ALTERATION REQUIRED', 'repair_required', 72],
-        ['TESTS CARRIED OUT', 'tests_carried_out', 72],
-        ['OBSERVATIONS / ADDITIONAL COMMENTS', 'observations', 82],
+        ['Particulars of any repair, renewal or alteration required to remedy the defect identified above: ', 'repair_required', 50],
+        ['Particulars of any tests carried out as part of the examination (if none state NONE): ', 'tests_carried_out', 54],
+        ['Observations / additional comments relative to this thorough examination: ', 'observations', 54],
     ] as $row) {
-        $cell($im, $x, $y, 440, $row[2], $row[0], 17, $bold);
-        $cell($im, $x + 440, $y, $w - 440, $row[2], $field($row[1], 'NONE'), 18, $font);
+        $cell($im, $x, $y, $w, $row[2], $row[0] . strtoupper($field($row[1], 'NONE')), 15, $font);
         $y += $row[2];
     }
-    $yn($im, $x, $y, $w, 64, 'IS THIS EQUIPMENT FIT FOR PURPOSE?', $field('fit_for_purpose')); $y += 64;    $signW = (int) ($w / 3);
-    $cell($im, $x, $y, $signW, 125, "INSPECTOR\n" . strtoupper((string) $p['inspector_name']) . "\n" . strtoupper((string) $p['inspector_qualification']) . "\nSIGNATURE:", 16, $font);
-    $cell($im, $x + $signW, $y, $signW, 125, "AUTHENTICATOR\n" . strtoupper($field('authenticator_name')) . "\n" . strtoupper($field('authenticator_qualification')) . "\nSIGNATURE:", 16, $font);
-    imagefilledrectangle($im, $x + ($signW * 2), $y, $x + $w, $y + 125, certificate_color($im, '#FDECEC'));
-    $cell($im, $x + ($signW * 2), $y, $w - ($signW * 2), 125, "NEXT THOROUGH EXAMINATION DATE\n\n" . endless_round_webbing_sling_date((string) $p['next_examination_date']), 18, $bold, 'center');
+    $yn($im, $x, $y, $w, 50, 'IS THIS EQUIPMENT FIT FOR PURPOSE?', $field('fit_for_purpose')); $y += 50;
+    $signW = (int) ($w / 3); $signH = 104;
+    $cell($im, $x, $y, $signW, $signH, "Name & Qualifications of person making this report:\n" . strtoupper((string) $p['inspector_name']) . "\n" . strtoupper((string) $p['inspector_qualification']) . "\nSignature:", 15, $font);
+    $cell($im, $x + $signW, $y, $signW, $signH, "Name of person signing or authenticating this report on behalf of the author:\nName: " . strtoupper($field('authenticator_name')) . "\n" . strtoupper($field('authenticator_qualification')) . "\nSignature:", 14, $font);
+    $cell($im, $x + ($signW * 2), $y, $w - ($signW * 2), $signH, "Latest date by which next thorough examination must be carried out:\n\n" . endless_round_webbing_sling_date((string) $p['next_examination_date']), 15, $bold, 'center');
     $authentication = is_array($p['authentication'] ?? null) ? $p['authentication'] : [];
-    if (!empty($authentication['inspector_signature_path'])) { $put($im, (string) $authentication['inspector_signature_path'], $x + 210, $y + 52, 250, 68); }
-    $y += 125;
+    if (!empty($authentication['inspector_signature_path'])) { $put($im, (string) $authentication['inspector_signature_path'], $x + 135, $y + 54, 250, 42); }
+    $y += $signH;
     $company = $p['company'];
-    $cell($im, $x, $y, $w, 105, strtoupper((string) $company['name']) . "\nREGISTERED: " . (string) $company['registered'] . " | OPERATIONAL: " . (string) $company['operational'] . "\nPHONE: " . (string) $company['phone'] . ' | EMAIL: ' . (string) $company['email'] . ' | WEBSITE: ' . (string) $company['website'], 15, $font);
-    $y += 120;
+    $companyAddress = (string) $company['operational'];
+    $footer = 'Name and address of employer of persons making and authenticating this report: ' . strtoupper((string) $company['name']) . "\nAddress: " . $companyAddress . "\nMobile Phone: " . (string) $company['phone'] . ' Email: ' . (string) $company['email'] . ', website: ' . (string) $company['website'];
+    $cell($im, $x, $y, $w, 78, $footer, 14, $font);
+    $y += 98;
     $put($im, $asset . '/bsi-logo.png', $x, $y, 125, 80);
     $put($im, $asset . '/leea-logo.png', $x + 145, $y, 115, 80);
     $put($im, $asset . '/asnt-logo.png', $x + 280, $y, 145, 80);
