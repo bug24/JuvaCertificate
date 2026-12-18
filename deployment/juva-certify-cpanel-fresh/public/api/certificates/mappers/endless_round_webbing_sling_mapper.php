@@ -128,7 +128,7 @@ function endless_round_webbing_sling_payload(array $inspection, array $rows, str
         $fields['equipment_id_number'] = trim((string) ($inspection['asset_code'] ?? ''));
     }
     $previousExamination = trim((string) ($inspection['previous_examination_date'] ?? ''));
-    if ($previousExamination !== '') {
+    if ($previousExamination !== '' && trim((string) ($fields['date_of_last_examination'] ?? '')) === '') {
         $fields['date_of_last_examination'] = $previousExamination;
     }
     return [

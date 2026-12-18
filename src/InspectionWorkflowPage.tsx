@@ -483,7 +483,7 @@ export function EnhancedInspectionWorkflowPage({ csrf, user, apiBase, request, o
     const type = String(field.field_type);
     const placeholder = field.placeholder_text || "";
     const key = String(field.field_key || "");
-    const authoritativePreviousDate = hasPreviousExamination && ["date_of_previous_examination", "previous_examination_date", "date_of_last_examination", "last_thorough_examination_date", "date_last_examined"].includes(key);
+    const authoritativePreviousDate = hasPreviousExamination && ["date_of_previous_examination", "previous_examination_date", "last_thorough_examination_date", "date_last_examined"].includes(key);
     const authoritativeEquipmentId = Boolean(selectedEquipment?.serial_number) && key === "equipment_id_number";
     const authoritative = authoritativePreviousDate || authoritativeEquipmentId || (isShackles && ["client_address", "inspection_location", "accessory_type", "manufacturer", "standard", "date_of_manufacture", "safe_working_load"].includes(key));
     if (partialDateKey(key)) return <PartialDateInput value={value} disabled={authoritative} onChange={(next) => setDynamicValue(Number(field.id), next)} />;
