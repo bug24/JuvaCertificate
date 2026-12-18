@@ -144,7 +144,7 @@ CREATE TABLE remember_tokens (
 CREATE TABLE equipment (
   id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
   client_id BIGINT UNSIGNED NOT NULL,
-  asset_code VARCHAR(120) NOT NULL,
+  asset_code VARCHAR(120) NULL,
   name VARCHAR(200) NOT NULL,
   manufacturer VARCHAR(160) NULL,
   model VARCHAR(120) NULL,

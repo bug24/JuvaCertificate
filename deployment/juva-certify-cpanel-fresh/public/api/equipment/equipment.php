@@ -30,7 +30,7 @@ function validate_equipment_payload(array $input, ?int $existingId = null): arra
     }
 
     if ($assetCode === '') {
-        $errors['asset_code'] = 'This field is required.';
+        $assetCode = null;
     } elseif (!preg_match('/^[A-Z0-9][A-Z0-9._\/-]{1,119}$/', $assetCode)) {
         $errors['asset_code'] = 'Use 2-120 letters, numbers, dots, slashes, underscores or dashes.';
     }
