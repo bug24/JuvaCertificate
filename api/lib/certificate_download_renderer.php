@@ -79,6 +79,7 @@ function certificate_render_existing_download(array $certificate): ?string
     elseif ($family === 'endless_round_webbing_sling') $payload = endless_round_webbing_sling_payload($inspection,$rows,$number,$revisionNumber,$verify,$issued,$expiry);
     elseif ($family === 'lever_hoist') $payload = lever_hoist_payload($inspection,$rows,$number,$revisionNumber,$verify,$issued,$expiry);
     elseif ($family === 'flat_webbing_sling') $payload = flat_webbing_sling_payload($inspection,$rows,$number,$revisionNumber,$verify,$issued,$expiry);
+    elseif ($family === 'webbing_sling') $payload = webbing_sling_payload($inspection,$rows,$items,$number,$revisionNumber,$verify,$issued,$expiry);
     elseif ($family === 'eye_bolt') $payload = eye_bolt_payload($inspection,$rows,$items,$number,$revisionNumber,$verify,$issued,$expiry);
     elseif ($family === 'shackles') $payload = shackles_payload($inspection,$rows,$items,$number,$revisionNumber,$verify,$issued,$expiry);
     elseif ($family === 'hook') $payload = hook_payload($inspection,$rows,$items,$number,$revisionNumber,$verify,$issued,$expiry);
@@ -110,6 +111,7 @@ function certificate_render_existing_download(array $certificate): ?string
         elseif ($family === 'endless_round_webbing_sling') endless_round_webbing_sling_render_certificate_pdf($path,$payload);
         elseif ($family === 'lever_hoist') lever_hoist_render_certificate_pdf($path,$payload);
         elseif ($family === 'flat_webbing_sling') flat_webbing_sling_render_certificate_pdf($path,$payload);
+        elseif ($family === 'webbing_sling') webbing_sling_render_certificate_pdf($path,$payload);
         elseif ($family === 'eye_bolt') eye_bolt_render_certificate_pdf($path,$payload);
         elseif ($family === 'shackles') shackles_render_certificate_pdf($path,$payload);
         elseif ($family === 'hook') hook_render_certificate_pdf($path,$payload);

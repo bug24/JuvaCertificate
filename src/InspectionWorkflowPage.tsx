@@ -204,6 +204,7 @@ export function EnhancedInspectionWorkflowPage({ csrf, user, apiBase, request, o
   const selectedEquipment = equipment.find((item) => String(item.id) === String(form.equipment_id || ""));
   const selectedClient = clients.find((item) => String(item.id) === String(form.client_id || ""));
   const isShackles = String(selectedCategory?.template_family || "") === "shackles";
+  const isWebbingSling = String(selectedCategory?.template_family || "") === "webbing_sling";
   const isGeneralLiftingAccessory = String(selectedCategory?.template_family || "") === "general_lifting_accessory";
   const hasPreviousExamination = Boolean(String(selectedEquipment?.previous_examination_date || "").trim());
   const isGeneralCategory = ["general_lifting_accessory", "general_thorough_examination"].includes(String(selectedCategory?.template_family || ""));
@@ -385,12 +386,19 @@ export function EnhancedInspectionWorkflowPage({ csrf, user, apiBase, request, o
           last_thorough_examination_date: String(selectedEquipment.previous_examination_date || ""),
           next_thorough_examination_date: String(form.next_due_date || ""),
         };
+        if (isWebbingSling) Object.assign(defaults, {
+          equipment_id: String(selectedEquipment.id || ""), equipment_type: "WEBBING SLING",
+          description: String(selectedEquipment.name || ""), sling_length: String(selectedEquipment.model || ""),
+          identification_number: String(selectedEquipment.serial_number || selectedEquipment.asset_code || ""),
+          standard: String(selectedEquipment.reference_standard || ""),
+          date_of_manufacture: String(selectedEquipment.manufacture_date_value || selectedEquipment.manufacture_date || ""),
+        });
         for (const column of section.columns || []) {
           const key = String(column.column_key || "");
           const currentValue = String(row[key] || "");
           const missingPreviousExamination = ["date_last_examined", "last_thorough_examination_date"].includes(key) && !hasPreviousExamination;
           const linkedExaminationDate = !missingPreviousExamination && ((["date_last_examined", "last_thorough_examination_date"].includes(key) && hasPreviousExamination) || (key === "next_thorough_examination_date" && Boolean(form.next_due_date)));
-          if (Object.prototype.hasOwnProperty.call(defaults, key) && !missingPreviousExamination && (isShackles || linkedExaminationDate ? currentValue !== defaults[key] : !currentValue.trim() && Boolean(defaults[key]))) {
+          if (Object.prototype.hasOwnProperty.call(defaults, key) && !missingPreviousExamination && (isShackles || isWebbingSling || linkedExaminationDate ? currentValue !== defaults[key] : !currentValue.trim() && Boolean(defaults[key]))) {
             row[key] = defaults[key];
             changed = true;
           }
@@ -400,7 +408,7 @@ export function EnhancedInspectionWorkflowPage({ csrf, user, apiBase, request, o
       }
       return changed ? next : current;
     });
-  }, [isShackles, isGeneralLiftingAccessory, hasPreviousExamination, selectedEquipment, selectedClient, form.location, form.next_due_date, fields, sections]);
+  }, [isShackles, isWebbingSling, isGeneralLiftingAccessory, hasPreviousExamination, selectedEquipment, selectedClient, form.location, form.next_due_date, fields, sections]);
 
   function renderProfileField(field: RecordRow): ReactNode | null {
     const key = String(field.field_key || "");
@@ -421,6 +429,26 @@ export function EnhancedInspectionWorkflowPage({ csrf, user, apiBase, request, o
     setItems((current) => ({
       ...current,
       [sectionKey]: (current[sectionKey] || []).map((row, index) => index === rowIndex ? { ...row, [columnKey]: value } : row),
+    }));
+  }
+
+  function selectSectionEquipment(sectionKey: string, rowIndex: number, equipmentId: string) {
+    const selected = filteredEquipment.find((item) => String(item.id) === equipmentId);
+    setItems((current) => ({
+      ...current,
+      [sectionKey]: (current[sectionKey] || []).map((row, index) => index !== rowIndex ? row : {
+        ...row,
+        equipment_id: equipmentId,
+        equipment_type: selected ? "WEBBING SLING" : "",
+        description: String(selected?.name || ""),
+        sling_length: String(selected?.model || ""),
+        manufacturer: String(selected?.manufacturer || ""),
+        identification_number: String(selected?.serial_number || selected?.asset_code || ""),
+        standard: String(selected?.reference_standard || ""),
+        safe_working_load: String(selected?.safe_working_load || ""),
+        date_of_manufacture: String(selected?.manufacture_date_value || selected?.manufacture_date || ""),
+        last_thorough_examination_date: String(selected?.previous_examination_date || ""),
+      }),
     }));
   }
 
@@ -508,6 +536,16 @@ export function EnhancedInspectionWorkflowPage({ csrf, user, apiBase, request, o
     const type = String(column.column_type);
     const key = String(column.column_key || "");
     const historicalExaminationKey = ["date_last_examined", "last_thorough_examination_date"].includes(key);
+    if (isWebbingSling && key === "equipment_id") {
+      const selectedIds = new Set((items[sectionKey] || []).filter((_, index) => index !== rowIndex).map((row) => String(row.equipment_id || "")));
+      const currentId = String(value || "");
+      const savedEquipment = equipment.find((item) => String(item.id) === currentId);
+      return <select value={currentId} onChange={(event) => selectSectionEquipment(sectionKey, rowIndex, event.target.value)}>
+        <option value="">Select registered sling</option>
+        {savedEquipment && !filteredEquipment.some((item) => String(item.id) === currentId) && <option value={currentId}>{savedEquipment.asset_code ? `${savedEquipment.asset_code} - ` : ""}{savedEquipment.name}</option>}
+        {filteredEquipment.filter((item) => !selectedIds.has(String(item.id)) || String(item.id) === currentId).map((item) => <option key={item.id} value={item.id}>{item.asset_code ? `${item.asset_code} - ` : ""}{item.name}</option>)}
+      </select>;
+    }
     if (isGeneralLiftingAccessory && key === "serial_number") return <input value={String(rowIndex + 1)} readOnly aria-label={`Serial number ${rowIndex + 1}`} title="Automatically numbered row" />;
     const linkedExaminationDate = rowIndex === 0 && ((historicalExaminationKey && hasPreviousExamination) || (key === "next_thorough_examination_date" && Boolean(form.next_due_date)));
     const authoritative = linkedExaminationDate || (isShackles && rowIndex === 0 && ["identification_number", "serial_number", "description", "swl_wll", "working_load_limit", "manufacturer", "date_last_examined", "last_thorough_examination_date"].includes(key) && (!historicalExaminationKey || hasPreviousExamination));
@@ -1060,9 +1098,3 @@ export function EnhancedInspectionWorkflowPage({ csrf, user, apiBase, request, o
     </Panel>}
   </>;
 }
-
-
-
-
-
-

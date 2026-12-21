@@ -6,6 +6,7 @@ require_once __DIR__ . '/chain_block_blueprint.php';
 require_once __DIR__ . '/endless_round_webbing_sling_blueprint.php';
 require_once __DIR__ . '/lever_hoist_blueprint.php';
 require_once __DIR__ . '/flat_webbing_sling_blueprint.php';
+require_once __DIR__ . '/webbing_sling_blueprint.php';
 require_once __DIR__ . '/mpi_spreader_bar_blueprint.php';
 require_once __DIR__ . '/general_category_blueprints.php';
 function juva_category_blueprints(): array
@@ -270,6 +271,7 @@ function juva_category_blueprints(): array
         ],
         lever_hoist_blueprint(),
         flat_webbing_sling_blueprint(),
+        webbing_sling_blueprint(),
         endless_round_webbing_sling_blueprint(),
         [
             'code' => 'WRS',

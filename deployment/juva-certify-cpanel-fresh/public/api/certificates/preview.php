@@ -20,7 +20,7 @@ $stmt->execute([$id]);
 $inspection = $stmt->fetch();
 if (!$inspection) api_error('Inspection not found.', 404);
 $family = (string) $inspection['template_family'];
-if (!in_array($family, ['ccu_visual', 'chain_block', 'endless_round_webbing_sling', 'lever_hoist', 'flat_webbing_sling', 'eye_bolt', 'shackles', 'hook', 'mpi_spreader_bar', 'general_lifting_accessory', 'general_thorough_examination', 'sling_clamp_general'], true)) api_error('Dedicated preview is not available for this category.', 422);
+if (!in_array($family, ['ccu_visual', 'chain_block', 'endless_round_webbing_sling', 'lever_hoist', 'flat_webbing_sling', 'eye_bolt', 'shackles', 'hook', 'mpi_spreader_bar', 'general_lifting_accessory', 'general_thorough_examination', 'sling_clamp_general', 'webbing_sling'], true)) api_error('Dedicated preview is not available for this category.', 422);
 
 $number = normalize_certificate_number($input['certificate_number'] ?? $inspection['reference']);
 $issued = (!empty($input['issued_at']) && valid_iso_date((string) $input['issued_at'])) ? (string) $input['issued_at'] : gmdate('Y-m-d');
@@ -64,6 +64,13 @@ try {
         $payload['authentication'] = $auth;
         $payload['status'] = 'PREVIEW';
         lever_hoist_render_certificate_pdf($path, $payload);
+    } elseif ($family === 'webbing_sling') {
+        $ready = webbing_sling_readiness($inspection, $rows, $items, $number, $issued, $expiry, $attachments, false, 0);
+        if (!$ready['ready']) api_error('Certificate preview could not be generated. Complete the listed fields.', 422, $ready);
+        $payload = webbing_sling_payload($inspection, $rows, $items, $number, 0, $verify, $issued, $expiry);
+        $payload['authentication'] = $auth;
+        $payload['status'] = 'PREVIEW';
+        webbing_sling_render_certificate_pdf($path, $payload);
     } elseif ($family === 'flat_webbing_sling') {
         $ready = flat_webbing_sling_readiness($inspection, $rows, $number, $issued, $expiry, $attachments, false, 0);
         if (!$ready['ready']) api_error('Certificate preview could not be generated. Complete the listed fields.', 422, $ready);

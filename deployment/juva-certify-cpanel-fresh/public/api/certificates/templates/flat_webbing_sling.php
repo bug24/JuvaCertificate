@@ -95,16 +95,38 @@ function flat_webbing_sling_render_certificate_pdf(string $path, array $p): void
     $cell($im, $x + 722, $y, 722, 105, "ADDRESS OF PREMISES WHERE EXAMINATION WAS MADE\n" . strtoupper((string) $p['inspection_location']), 18, $font);
     $y += 105;
     $leftW = 930; $sideW = 171;
-    $equipment = "EQUIPMENT: " . strtoupper($field('equipment_type', (string) $p['equipment_name'])) . "\nDESCRIPTION: " . strtoupper($field('equipment_description')) . "\nLENGTH: " . strtoupper($field('sling_length')) . "    WIDTH: " . strtoupper($field('sling_width')) . "    PLY: " . strtoupper($field('number_of_plies')) . "\nMANUFACTURER: " . strtoupper($field('manufacturer')) . "\nIDENTIFICATION NUMBER: " . strtoupper($field('identification_number', (string) $p['asset_code'])) . "\nASSET NUMBER: " . strtoupper($field('asset_number')) . "\nSTANDARD: " . strtoupper($field('standard'));
-    imagerectangle($im, $x, $y, $x + $leftW, $y + 205, certificate_color($im, $line));
-    $equipmentLines = explode("\n", $equipment);
-    $equipmentTitle = array_shift($equipmentLines);
-    $fit($im, $equipmentTitle, $x + 8, $y + 7, $leftW - 16, 42, 25, $bold);
-    $fit($im, implode("\n", $equipmentLines), $x + 8, $y + 50, $leftW - 16, 147, 18, $font);
-    $cell($im, $x + $leftW, $y, $sideW, 205, "SAFE WORKING LOAD\n\n" . strtoupper($field('safe_working_load')), 18, $bold, 'center');
-    $cell($im, $x + $leftW + $sideW, $y, $sideW, 205, "DATE OF MANUFACTURE\n\n" . flat_webbing_sling_date($field('date_of_manufacture')), 16, $font, 'center');
-    $cell($im, $x + $leftW + ($sideW * 2), $y, $w - $leftW - ($sideW * 2), 205, "DATE OF LAST THOROUGH EXAMINATION\n\n" . flat_webbing_sling_date($field('last_thorough_examination_date')), 15, $font, 'center');
-    $y += 205;
+    if (($p['layout_profile'] ?? '') === 'webbing_sling') {
+        $items = $p['items'] ?? [];
+        $headerH = 55; $rowH = 55;
+        $widths = [52,170,260,90,120,150,190,135,140,137];
+        $labels = ['S/N','EQUIPMENT','DESCRIPTION','LENGTH','SWL / WLL','MANUFACTURER','IDENTIFICATION NUMBER','STANDARD','DATE OF MANUFACTURE','LAST THOROUGH EXAMINATION'];
+        $cx = $x;
+        foreach ($labels as $index=>$label) { $cell($im,$cx,$y,$widths[$index],$headerH,$label,12,$bold,'center'); $cx += $widths[$index]; }
+        $y += $headerH;
+        foreach ($items as $index=>$item) {
+            $values = [(string)($index+1),'WEBBING SLING',(string)($item['description']??''),(string)($item['sling_length']??''),(string)($item['safe_working_load']??''),(string)($item['manufacturer']??''),(string)($item['identification_number']??''),(string)($item['standard']??''),flat_webbing_sling_date((string)($item['date_of_manufacture']??'')),flat_webbing_sling_date((string)($item['last_thorough_examination_date']??''))];
+            $cx = $x;
+            foreach ($values as $column=>$value) { $cell($im,$cx,$y,$widths[$column],$rowH,$value,13,$font,'center'); $cx += $widths[$column]; }
+            $y += $rowH;
+        }
+        for ($index=count($items); $index<4; $index++) {
+            $cx = $x;
+            foreach ($widths as $column=>$columnWidth) { $cell($im,$cx,$y,$columnWidth,$rowH,'',13,$font,'center'); $cx += $columnWidth; }
+            $y += $rowH;
+        }
+        $y += 10;
+    } else {
+        $equipment = "EQUIPMENT: " . strtoupper($field('equipment_type', (string) $p['equipment_name'])) . "\nDESCRIPTION: " . strtoupper($field('equipment_description')) . "\nLENGTH: " . strtoupper($field('sling_length')) . "    WIDTH: " . strtoupper($field('sling_width')) . "    PLY: " . strtoupper($field('number_of_plies')) . "\nMANUFACTURER: " . strtoupper($field('manufacturer')) . "\nIDENTIFICATION NUMBER: " . strtoupper($field('identification_number', (string) $p['asset_code'])) . "\nASSET NUMBER: " . strtoupper($field('asset_number')) . "\nSTANDARD: " . strtoupper($field('standard'));
+        imagerectangle($im, $x, $y, $x + $leftW, $y + 205, certificate_color($im, $line));
+        $equipmentLines = explode("\n", $equipment);
+        $equipmentTitle = array_shift($equipmentLines);
+        $fit($im, $equipmentTitle, $x + 8, $y + 7, $leftW - 16, 42, 25, $bold);
+        $fit($im, implode("\n", $equipmentLines), $x + 8, $y + 50, $leftW - 16, 147, 18, $font);
+        $cell($im, $x + $leftW, $y, $sideW, 205, "SAFE WORKING LOAD\n\n" . strtoupper($field('safe_working_load')), 18, $bold, 'center');
+        $cell($im, $x + $leftW + $sideW, $y, $sideW, 205, "DATE OF MANUFACTURE\n\n" . flat_webbing_sling_date($field('date_of_manufacture')), 16, $font, 'center');
+        $cell($im, $x + $leftW + ($sideW * 2), $y, $w - $leftW - ($sideW * 2), 205, "DATE OF LAST THOROUGH EXAMINATION\n\n" . flat_webbing_sling_date($field('last_thorough_examination_date')), 15, $font, 'center');
+        $y += 205;
+    }
     $checkY = $y;
     $half = (int) ($w / 2);
     $yn($im, $x, $checkY, $half, 116, 'Is this the first examination after installation or assembly at a new site or location?', $field('first_examination_after_installation'));

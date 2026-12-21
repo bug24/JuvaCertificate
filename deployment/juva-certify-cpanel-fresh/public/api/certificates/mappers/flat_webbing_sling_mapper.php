@@ -31,6 +31,17 @@ function flat_webbing_sling_blocker(string $type, string $key, string $label, st
 }
 function flat_webbing_sling_readiness(array $inspection, array $rows, string $number, string $issuedAt, string $expiry, array $attachments = [], bool $requireEvidence = false, int $minimumEvidenceFiles = 0): array
 {
+    $booleanLabels = [
+        'first_examination_after_installation' => 'First Examination After Installation or Assembly at a New Site?',
+        'installed_correctly' => 'If Yes, Has the Equipment Been Installed Correctly?',
+        'examined_within_six_months' => 'Examination Carried Out Within 6 Months?',
+        'examined_within_twelve_months' => 'Examination Carried Out Within 12 Months?',
+        'examined_under_scheme' => 'Examination Carried Out Under an Examination Scheme?',
+        'examined_after_exceptional_circumstances' => 'Examination Carried Out After Exceptional Circumstances?',
+        'defect_immediate_danger' => 'Is the Defect of Immediate Danger to Persons?',
+        'defect_future_danger' => 'Could the Defect Become Dangerous to Persons?',
+        'fit_for_purpose' => 'Is This Equipment Fit for Purpose?',
+    ];
     $fields = flat_webbing_sling_field_map($rows);
     $missing = [];
     $errors = [];
@@ -144,4 +155,3 @@ function flat_webbing_sling_date(string $value): string
 {
     return format_juva_partial_date($value);
 }
-
