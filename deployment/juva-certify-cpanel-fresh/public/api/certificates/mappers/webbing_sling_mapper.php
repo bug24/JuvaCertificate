@@ -23,14 +23,13 @@ function webbing_sling_readiness(array $inspection, array $rows, array $items, s
     if (!$list) $result['missing_fields'][] = flat_webbing_sling_blocker('section','webbing_sling_items','Webbing Sling Equipment Register','Inspection fields','Add at least one registered sling.');
     if (count($list) > 4) $result['validation_errors']['webbing_sling_items'] = 'A certificate can include up to four webbing slings.';
     foreach ($list as $index => $item) {
-        foreach (['equipment_id'=>'Registered Equipment','description'=>'Description','identification_number'=>'Identification Number'] as $key=>$label) {
+        foreach (['equipment_id'=>'Registered Equipment','identification_number'=>'Identification Number'] as $key=>$label) {
             if (trim((string) ($item[$key] ?? '')) === '') $result['missing_fields'][] = flat_webbing_sling_blocker('item','webbing_sling_items.'.($index+1).'.'.$key,'Item '.($index+1).' - '.$label,'Webbing Sling Equipment Register','No value has been saved.');
         }
     }
     $result['blocking_items'] = [];
     foreach ($result['missing_fields'] as $missing) $result['blocking_items'][] = flat_webbing_sling_blocker((string)($missing['type']??'field'),(string)($missing['key']??''),(string)($missing['label']??''),(string)($missing['section']??'Inspection fields'),(string)($missing['reason']??'No value has been saved.'));
     foreach ($result['validation_errors'] as $key=>$reason) $result['blocking_items'][] = flat_webbing_sling_blocker('validation',(string)$key,ucwords(str_replace('_',' ',(string)$key)),'Inspection fields',(string)$reason);
-    if (isset($result['validation_errors']['webbing_sling_items'])) $result['blocking_items'][] = flat_webbing_sling_blocker('validation','webbing_sling_items','Webbing Sling Equipment Register','Inspection fields',$result['validation_errors']['webbing_sling_items']);
     $result['ready'] = empty($result['blocking_items']);
     $result['missing_sections'] = empty($list) ? ['webbing_sling_items'] : [];
     return $result;

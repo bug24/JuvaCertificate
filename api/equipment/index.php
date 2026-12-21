@@ -8,6 +8,7 @@ function validate_equipment_payload(array $input, ?int $existingId = null): arra
     $clientId = isset($input['client_id']) ? (int) $input['client_id'] : 0;
     $assetCode = strtoupper(normalize_text_input($input['asset_code'] ?? ''));
     $name = normalize_text_input($input['name'] ?? '');
+    $description = normalize_text_input($input['description'] ?? '');
     $manufacturer = array_key_exists('manufacturer', $input) ? normalize_text_input((string) $input['manufacturer']) : null;
     $model = array_key_exists('model', $input) ? normalize_text_input((string) $input['model']) : null;
     $serialNumber = array_key_exists('serial_number', $input) ? strtoupper(normalize_text_input((string) $input['serial_number'])) : null;
@@ -106,6 +107,7 @@ function validate_equipment_payload(array $input, ?int $existingId = null): arra
         'client_id' => $clientId,
         'asset_code' => $assetCode,
         'name' => $name,
+        'description' => $description !== '' ? $description : null,
         'manufacturer' => $manufacturer !== '' ? $manufacturer : null,
         'model' => $model !== '' ? $model : null,
         'serial_number' => $serialNumber,
@@ -126,9 +128,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET') {
     $where = [];
     $params = [];
     if ($search !== '') {
-        $where[] = '(e.asset_code LIKE ? OR e.name LIKE ? OR e.serial_number LIKE ? OR c.name LIKE ?)';
+        $where[] = '(e.asset_code LIKE ? OR e.name LIKE ? OR e.description LIKE ? OR e.serial_number LIKE ? OR c.name LIKE ?)';
         $needle = '%' . $search . '%';
-        $params = [$needle, $needle, $needle, $needle];
+        $params = [$needle, $needle, $needle, $needle, $needle];
     }
     $sql = 'SELECT e.*, c.name AS client_name, (SELECT MAX(i.next_due_date) FROM inspections i WHERE i.equipment_id = e.id) AS next_due_date, (SELECT i.inspection_date FROM inspections i WHERE i.equipment_id = e.id AND i.status IN (\'approved\',\'issued\',\'expired\',\'revoked\') ORDER BY i.inspection_date DESC, i.id DESC LIMIT 1) AS previous_examination_date FROM equipment e JOIN clients c ON c.id = e.client_id';
     if ($where) {
@@ -147,11 +149,12 @@ $input = json_input();
 if ($errors) {
     api_error('Please correct the highlighted fields.', 422, $errors);
 }
-$stmt = db()->prepare('INSERT INTO equipment (client_id, asset_code, name, manufacturer, model, serial_number, safe_working_load, location, manufacture_date, manufacture_date_value, manufacture_date_precision, reference_standard, status, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)');
+$stmt = db()->prepare('INSERT INTO equipment (client_id, asset_code, name, description, manufacturer, model, serial_number, safe_working_load, location, manufacture_date, manufacture_date_value, manufacture_date_precision, reference_standard, status, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)');
 $stmt->execute([
     $payload['client_id'],
     $payload['asset_code'],
     $payload['name'],
+    $payload['description'],
     $payload['manufacturer'],
     $payload['model'],
     $payload['serial_number'],

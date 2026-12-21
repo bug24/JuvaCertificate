@@ -7,7 +7,7 @@ type ApiRequest = <T>(path: string, options?: RequestInit, csrf?: string) => Pro
 type Props = { page: "clients" | "equipment"; csrf: string; request: ApiRequest; canManage: boolean; createOnly?: boolean; onBackToRegister?: () => void };
 
 const clientFields = ["registration_code", "short_code", "name", "contact_person", "phone", "email", "address", "status"];
-const equipmentFields = ["client_id", "asset_code", "name", "manufacturer", "model", "serial_number", "safe_working_load", "location", "manufacture_date_value", "reference_standard", "status"];
+const equipmentFields = ["client_id", "name", "description", "manufacturer", "model", "serial_number", "safe_working_load", "location", "manufacture_date_value", "reference_standard", "status"];
 function PartialDateInput({ value, onChange }: { value: string; onChange: (value: string) => void }) {
   const detectedPrecision = /^\d{4}$/.test(value) ? "year" : /^\d{4}-\d{2}$/.test(value) ? "month" : "day";
   const [precision, setPrecision] = useState(detectedPrecision);
@@ -29,7 +29,7 @@ function PartialDateInput({ value, onChange }: { value: string; onChange: (value
 
 const labels: Record<string, string> = {
   registration_code: "Registration code", short_code: "Short code", name: "Name", contact_person: "Contact person",
-  phone: "Phone", email: "Email", address: "Address", status: "Status", client_id: "Client", asset_code: "Asset code",
+  phone: "Phone", email: "Email", address: "Address", status: "Status", client_id: "Client", description: "Description",
   manufacturer: "Manufacturer", model: "Model", serial_number: "Serial number", safe_working_load: "SWL / capacity",
   location: "Location", manufacture_date: "Manufacture date", manufacture_date_value: "Manufacture date", reference_standard: "Reference standard",
 };
@@ -108,7 +108,7 @@ export function RecordManagementPage({ page, csrf, request, canManage, createOnl
     return <input type={key === "email" ? "email" : "text"} value={value(key)} onChange={e => set(key, key === "short_code" ? e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, "") : e.target.value)} />;
   }
 
-  const columns = isClient ? ["registration_code", "short_code", "name", "contact_person", "phone", "status", "equipment_count"] : ["asset_code", "name", "client_name", "serial_number", "safe_working_load", "next_due_date", "status"];
+  const columns = isClient ? ["registration_code", "short_code", "name", "contact_person", "phone", "status", "equipment_count"] : ["name", "description", "client_name", "serial_number", "safe_working_load", "next_due_date", "status"];
   return <><div className="page-heading"><div><p className="eyebrow">CORE RECORDS</p><h1>{createOnly ? `Register New ${isClient ? "Client" : "Equipment"}` : title}</h1><span>{createOnly ? `Add a new ${isClient ? "client" : "equipment"} record.` : "Create, edit, archive and safely remove operational records."}</span></div>{createOnly && <button className="secondary-button" type="button" onClick={onBackToRegister}>View register</button>}</div>
     {error && <div className="inline-alert form-error">{error}</div>}{message && <div className="inline-alert form-success">{message}</div>}
     {canManage && createOnly && <section className="panel"><header className="panel-header"><h2>Create {isClient ? "client" : "equipment"}</h2></header><form className="record-form management-form" onSubmit={save}>{fields.filter(field => field !== "status").map(field => <label key={field} className={field === "address" ? "wide-field" : ""}>{labels[field]}{input(field)}{validation[field] && <small className="field-error">{validation[field]}</small>}</label>)}<button className="primary-button"><Plus size={16} />Save record</button></form></section>}

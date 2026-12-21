@@ -388,7 +388,7 @@ export function EnhancedInspectionWorkflowPage({ csrf, user, apiBase, request, o
         };
         if (isWebbingSling) Object.assign(defaults, {
           equipment_id: String(selectedEquipment.id || ""), equipment_type: "WEBBING SLING",
-          description: String(selectedEquipment.name || ""), sling_length: String(selectedEquipment.model || ""),
+          description: String(selectedEquipment.description || ""), sling_length: String(selectedEquipment.model || ""),
           identification_number: String(selectedEquipment.serial_number || selectedEquipment.asset_code || ""),
           standard: String(selectedEquipment.reference_standard || ""),
           date_of_manufacture: String(selectedEquipment.manufacture_date_value || selectedEquipment.manufacture_date || ""),
@@ -440,7 +440,7 @@ export function EnhancedInspectionWorkflowPage({ csrf, user, apiBase, request, o
         ...row,
         equipment_id: equipmentId,
         equipment_type: selected ? "WEBBING SLING" : "",
-        description: String(selected?.name || ""),
+        description: String(selected?.description || ""),
         sling_length: String(selected?.model || ""),
         manufacturer: String(selected?.manufacturer || ""),
         identification_number: String(selected?.serial_number || selected?.asset_code || ""),
@@ -542,8 +542,8 @@ export function EnhancedInspectionWorkflowPage({ csrf, user, apiBase, request, o
       const savedEquipment = equipment.find((item) => String(item.id) === currentId);
       return <select value={currentId} onChange={(event) => selectSectionEquipment(sectionKey, rowIndex, event.target.value)}>
         <option value="">Select registered sling</option>
-        {savedEquipment && !filteredEquipment.some((item) => String(item.id) === currentId) && <option value={currentId}>{savedEquipment.asset_code ? `${savedEquipment.asset_code} - ` : ""}{savedEquipment.name}</option>}
-        {filteredEquipment.filter((item) => !selectedIds.has(String(item.id)) || String(item.id) === currentId).map((item) => <option key={item.id} value={item.id}>{item.asset_code ? `${item.asset_code} - ` : ""}{item.name}</option>)}
+        {savedEquipment && !filteredEquipment.some((item) => String(item.id) === currentId) && <option value={currentId}>{savedEquipment.name}{savedEquipment.description ? ` - ${savedEquipment.description}` : ""}</option>}
+        {filteredEquipment.filter((item) => !selectedIds.has(String(item.id)) || String(item.id) === currentId).map((item) => <option key={item.id} value={item.id}>{item.name}{item.description ? ` - ${item.description}` : ""}</option>)}
       </select>;
     }
     if (isGeneralLiftingAccessory && key === "serial_number") return <input value={String(rowIndex + 1)} readOnly aria-label={`Serial number ${rowIndex + 1}`} title="Automatically numbered row" />;

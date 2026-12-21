@@ -40,7 +40,7 @@ function webbing_sling_blueprint(): array
             'columns'=>[
                 ['column_key'=>'equipment_id','label'=>'Registered equipment','column_type'=>'text','is_required'=>1,'sort_order'=>10],
                 ['column_key'=>'equipment_type','label'=>'Type','column_type'=>'text','is_required'=>1,'sort_order'=>20],
-                ['column_key'=>'description','label'=>'Description','column_type'=>'text','is_required'=>1,'sort_order'=>30],
+                ['column_key'=>'description','label'=>'Description','column_type'=>'text','is_required'=>0,'sort_order'=>30],
                 ['column_key'=>'sling_length','label'=>'Length','column_type'=>'text','is_required'=>0,'sort_order'=>40],
                 ['column_key'=>'manufacturer','label'=>'Manufacturer','column_type'=>'text','is_required'=>0,'sort_order'=>50],
                 ['column_key'=>'identification_number','label'=>'Identification Number','column_type'=>'text','is_required'=>1,'sort_order'=>60],

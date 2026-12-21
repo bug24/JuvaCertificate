@@ -44,7 +44,7 @@ SET @section_id := LAST_INSERT_ID();
 INSERT INTO form_repeatable_columns (section_id,column_key,label,column_type,is_required,options_json,validation_json,placeholder_text,appears_on_pdf,editable_after_approval,sort_order,created_at,updated_at) VALUES
 (@section_id,'equipment_id','Registered Equipment','text',1,NULL,NULL,NULL,1,0,10,UTC_TIMESTAMP(),UTC_TIMESTAMP()),
 (@section_id,'equipment_type','Type','text',1,NULL,NULL,NULL,1,0,20,UTC_TIMESTAMP(),UTC_TIMESTAMP()),
-(@section_id,'description','Description','text',1,NULL,NULL,NULL,1,0,30,UTC_TIMESTAMP(),UTC_TIMESTAMP()),
+(@section_id,'description','Description','text',0,NULL,NULL,NULL,1,0,30,UTC_TIMESTAMP(),UTC_TIMESTAMP()),
 (@section_id,'sling_length','Length','text',0,NULL,NULL,NULL,1,0,40,UTC_TIMESTAMP(),UTC_TIMESTAMP()),
 (@section_id,'manufacturer','Manufacturer','text',0,NULL,NULL,NULL,1,0,50,UTC_TIMESTAMP(),UTC_TIMESTAMP()),
 (@section_id,'identification_number','Identification Number','text',1,NULL,NULL,NULL,1,0,60,UTC_TIMESTAMP(),UTC_TIMESTAMP()),

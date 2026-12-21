@@ -23,7 +23,7 @@ function webbing_sling_readiness(array $inspection, array $rows, array $items, s
     if (!$list) $result['missing_fields'][] = flat_webbing_sling_blocker('section','webbing_sling_items','Webbing Sling Equipment Register','Inspection fields','Add at least one registered sling.');
     if (count($list) > 4) $result['validation_errors']['webbing_sling_items'] = 'A certificate can include up to four webbing slings.';
     foreach ($list as $index => $item) {
-        foreach (['equipment_id'=>'Registered Equipment','description'=>'Description','identification_number'=>'Identification Number'] as $key=>$label) {
+        foreach (['equipment_id'=>'Registered Equipment','identification_number'=>'Identification Number'] as $key=>$label) {
             if (trim((string) ($item[$key] ?? '')) === '') $result['missing_fields'][] = flat_webbing_sling_blocker('item','webbing_sling_items.'.($index+1).'.'.$key,'Item '.($index+1).' - '.$label,'Webbing Sling Equipment Register','No value has been saved.');
         }
     }

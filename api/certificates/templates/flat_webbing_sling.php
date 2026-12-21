@@ -98,20 +98,27 @@ function flat_webbing_sling_render_certificate_pdf(string $path, array $p): void
     if (($p['layout_profile'] ?? '') === 'webbing_sling') {
         $items = $p['items'] ?? [];
         $headerH = 55; $rowH = 55;
-        $widths = [52,170,260,90,120,150,190,135,140,137];
-        $labels = ['S/N','EQUIPMENT','DESCRIPTION','LENGTH','SWL / WLL','MANUFACTURER','IDENTIFICATION NUMBER','STANDARD','DATE OF MANUFACTURE','LAST THOROUGH EXAMINATION'];
+        $widths = [52,430,90,120,150,190,135,140,137];
+        $labels = ['S/N','EQUIPMENT / DESCRIPTION','LENGTH','SWL / WLL','MANUFACTURER','IDENTIFICATION NUMBER','STANDARD','DATE OF MANUFACTURE','LAST THOROUGH EXAMINATION'];
         $cx = $x;
         foreach ($labels as $index=>$label) { $cell($im,$cx,$y,$widths[$index],$headerH,$label,12,$bold,'center'); $cx += $widths[$index]; }
         $y += $headerH;
         foreach ($items as $index=>$item) {
-            $values = [(string)($index+1),'WEBBING SLING',(string)($item['description']??''),(string)($item['sling_length']??''),(string)($item['safe_working_load']??''),(string)($item['manufacturer']??''),(string)($item['identification_number']??''),(string)($item['standard']??''),flat_webbing_sling_date((string)($item['date_of_manufacture']??'')),flat_webbing_sling_date((string)($item['last_thorough_examination_date']??''))];
+            $values = [(string)($index+1),(string)($item['sling_length']??''),(string)($item['safe_working_load']??''),(string)($item['manufacturer']??''),(string)($item['identification_number']??''),(string)($item['standard']??''),flat_webbing_sling_date((string)($item['date_of_manufacture']??'')),flat_webbing_sling_date((string)($item['last_thorough_examination_date']??''))];
             $cx = $x;
-            foreach ($values as $column=>$value) { $cell($im,$cx,$y,$widths[$column],$rowH,$value,13,$font,'center'); $cx += $widths[$column]; }
+            $cell($im,$cx,$y,$widths[0],$rowH,(string)($index+1),13,$font,'center');
+            $cx += $widths[0];
+            imagerectangle($im,$cx,$y,$cx+$widths[1],$y+$rowH,certificate_color($im,$line));
+            $fit($im,'WEBBING SLING',$cx+6,$y+3,$widths[1]-12,24,16,$bold,'center');
+            $description = strtoupper(trim((string)($item['description']??'')));
+            if ($description !== '') $fit($im,$description,$cx+6,$y+28,$widths[1]-12,23,13,$bold,'center');
+            $cx += $widths[1];
+            foreach (array_slice($values,1) as $column=>$value) { $widthIndex=$column+2; $cell($im,$cx,$y,$widths[$widthIndex],$rowH,$value,13,$font,'center'); $cx += $widths[$widthIndex]; }
             $y += $rowH;
         }
         for ($index=count($items); $index<4; $index++) {
             $cx = $x;
-            foreach ($widths as $column=>$columnWidth) { $cell($im,$cx,$y,$columnWidth,$rowH,'',13,$font,'center'); $cx += $columnWidth; }
+            foreach ($widths as $columnWidth) { $cell($im,$cx,$y,$columnWidth,$rowH,'',13,$font,'center'); $cx += $columnWidth; }
             $y += $rowH;
         }
         $y += 10;

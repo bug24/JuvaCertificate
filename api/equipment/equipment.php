@@ -161,6 +161,7 @@ $payload = [
     'client_id' => $input['client_id'] ?? $row['client_id'],
     'asset_code' => $input['asset_code'] ?? $row['asset_code'],
     'name' => $input['name'] ?? $row['name'],
+    'description' => array_key_exists('description', $input) ? $input['description'] : ($row['description'] ?? null),
     'manufacturer' => array_key_exists('manufacturer', $input) ? $input['manufacturer'] : $row['manufacturer'],
     'model' => array_key_exists('model', $input) ? $input['model'] : $row['model'],
     'serial_number' => array_key_exists('serial_number', $input) ? $input['serial_number'] : $row['serial_number'],
@@ -181,11 +182,12 @@ if ($errors) {
     api_error('Please correct the highlighted fields.', 422, $errors);
 }
 
-$stmt = db()->prepare('UPDATE equipment SET client_id = ?, asset_code = ?, name = ?, manufacturer = ?, model = ?, serial_number = ?, safe_working_load = ?, location = ?, manufacture_date = ?, manufacture_date_value = ?, manufacture_date_precision = ?, reference_standard = ?, status = ?, updated_at = ? WHERE id = ?');
+$stmt = db()->prepare('UPDATE equipment SET client_id = ?, asset_code = ?, name = ?, description = ?, manufacturer = ?, model = ?, serial_number = ?, safe_working_load = ?, location = ?, manufacture_date = ?, manufacture_date_value = ?, manufacture_date_precision = ?, reference_standard = ?, status = ?, updated_at = ? WHERE id = ?');
 $stmt->execute([
     $validated['client_id'],
     $validated['asset_code'],
     $validated['name'],
+    $validated['description'],
     $validated['manufacturer'],
     $validated['model'],
     $validated['serial_number'],
