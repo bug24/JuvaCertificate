@@ -55,7 +55,7 @@ try {
         api_error('Inspection not found.', 404);
     }
 
-    $supportedFamilies = ['ccu_visual', 'chain_block', 'endless_round_webbing_sling', 'lever_hoist', 'flat_webbing_sling', 'eye_bolt', 'shackles', 'hook', 'mpi_spreader_bar', 'general_lifting_accessory', 'general_thorough_examination'];
+    $supportedFamilies = ['ccu_visual', 'chain_block', 'endless_round_webbing_sling', 'lever_hoist', 'flat_webbing_sling', 'eye_bolt', 'shackles', 'hook', 'mpi_spreader_bar', 'general_lifting_accessory', 'general_thorough_examination', 'sling_clamp_general'];
     $family = (string) ($inspection['template_family'] ?? '');
     if (!in_array($family, $supportedFamilies, true)) {
         respond(['success' => true, 'ready' => true, 'missing_fields' => [], 'missing_sections' => [], 'validation_errors' => [], 'blocking_items' => [], 'warnings' => ['Detailed readiness checks are not configured for this certificate template.'], 'can_save_draft' => true, 'can_preview' => true, 'can_submit' => true, 'can_approve' => true, 'can_issue' => true]);
@@ -109,13 +109,14 @@ try {
         }
         $preview = mpi_spreader_bar_readiness($inspection, $fieldRows, $number, $issuedAt, $expiry, $attachments, false, 0);
         $result = mpi_spreader_bar_readiness($inspection, $fieldRows, $number, $issuedAt, $expiry, $attachments, $requiresEvidence, $minimumEvidence);
-    } elseif (in_array($family, ['chain_block', 'endless_round_webbing_sling', 'lever_hoist', 'flat_webbing_sling', 'general_thorough_examination'], true)) {
+    } elseif (in_array($family, ['chain_block', 'endless_round_webbing_sling', 'lever_hoist', 'flat_webbing_sling', 'general_thorough_examination', 'sling_clamp_general'], true)) {
         $functionMap = [
             'chain_block' => 'chain_block_readiness',
             'endless_round_webbing_sling' => 'endless_round_webbing_sling_readiness',
             'flat_webbing_sling' => 'flat_webbing_sling_readiness',
             'lever_hoist' => 'lever_hoist_readiness',
             'general_thorough_examination' => 'general_thorough_examination_readiness',
+            'sling_clamp_general' => 'sling_clamp_general_readiness',
         ];
         $function = $functionMap[$family];
         if (!is_callable($function)) {
