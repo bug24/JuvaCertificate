@@ -21,7 +21,7 @@ function flat_webbing_sling_blueprint(): array
             $field('equipment_description','Description','textarea',true,60,'equipment'),
             $field('manufacturer','Manufacturer','text',true,70,'equipment'),
             $field('identification_number','Identification Number','text',true,80,'equipment','Defaults to equipment asset code.'),
-            $field('asset_number','Asset Number','text',false,90,'equipment'),
+            $field('asset_number','OEM Cert Number','text',false,90,'equipment'),
             $field('standard','Standard','text',true,100,'equipment'),
             $field('safe_working_load','Safe Working Load / Working Load Limit','text',true,110,'equipment'),
             $field('date_of_manufacture','Date of Manufacture','date',false,120,'equipment'),

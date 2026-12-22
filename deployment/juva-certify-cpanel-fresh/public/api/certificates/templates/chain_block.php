@@ -185,7 +185,7 @@ function chain_block_render_certificate_pdf(string $path, array $p): void
     $cell($im, $x + 722, $y, 722, 105, "ADDRESS OF PREMISES WHERE EXAMINATION WAS MADE\n" . strtoupper($field('premises_address')), 18, $font);
     $y += 105;
     $leftW = 930; $sideW = 171;
-    $equipment = "EQUIPMENT: " . strtoupper($field('equipment_type', (string) $p['equipment_name'])) . "\nDESCRIPTION: " . strtoupper($field('equipment_description')) . "\nMANUFACTURER: " . strtoupper($field('manufacturer')) . "\nID NUMBER: " . strtoupper($field('equipment_id_number', (string) $p['asset_code'])) . "\nASSET NUMBER: " . strtoupper($field('asset_number')) . "\nCHAIN DIMENSIONS: " . strtoupper($field('chain_dimensions')) . "\nSTANDARD: " . strtoupper($field('standard'));
+    $equipment = "EQUIPMENT: " . strtoupper($field('equipment_type', (string) $p['equipment_name'])) . "\nDESCRIPTION: " . strtoupper($field('equipment_description')) . "\nMANUFACTURER: " . strtoupper($field('manufacturer')) . "\nID NUMBER: " . strtoupper($field('equipment_id_number', (string) $p['asset_code'])) . "\nOEM CERT NUMBER: " . strtoupper($field('asset_number')) . "\nCHAIN DIMENSIONS: " . strtoupper($field('chain_dimensions')) . "\nSTANDARD: " . strtoupper($field('standard'));
     imagerectangle($im, $x, $y, $x + $leftW, $y + 205, certificate_color($im, $line));
     $equipmentLines = explode("\n", $equipment);
     $equipmentTitle = array_shift($equipmentLines);

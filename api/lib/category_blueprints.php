@@ -193,7 +193,7 @@ function juva_category_blueprints(): array
                 ['field_key' => 'location_line_2', 'label' => 'Location of Inspection - Line 2', 'field_type' => 'text', 'is_required' => 0, 'sort_order' => 40, 'pdf_section' => 'client'],
                 ['field_key' => 'customer_order_number', 'label' => 'Customer Order Number', 'field_type' => 'text', 'is_required' => 1, 'sort_order' => 50, 'pdf_section' => 'metadata'],
                 ['field_key' => 'unit_id_number', 'label' => 'Unit ID Number', 'field_type' => 'text', 'is_required' => 1, 'sort_order' => 100, 'pdf_section' => 'unit'],
-                ['field_key' => 'asset_number', 'label' => 'Asset Number', 'field_type' => 'text', 'is_required' => 0, 'sort_order' => 110, 'pdf_section' => 'unit'],
+                ['field_key' => 'asset_number', 'label' => 'OEM Cert Number', 'field_type' => 'text', 'is_required' => 0, 'sort_order' => 110, 'pdf_section' => 'unit'],
                 ['field_key' => 'unit_quantity', 'label' => 'Unit Quantity', 'field_type' => 'number', 'is_required' => 1, 'sort_order' => 120, 'pdf_section' => 'unit'],
                 ['field_key' => 'description_of_unit', 'label' => 'Description of Unit', 'field_type' => 'textarea', 'is_required' => 1, 'sort_order' => 130, 'pdf_section' => 'unit'],
                 ['field_key' => 'unit_tare_weight', 'label' => 'Tare Weight', 'field_type' => 'text', 'is_required' => 0, 'sort_order' => 140, 'pdf_section' => 'unit'],

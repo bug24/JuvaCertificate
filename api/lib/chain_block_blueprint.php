@@ -4,7 +4,7 @@ function juva_chain_block_fields(): array
     $d = [
         ['report_date','Date of Report','date',0,'certificate'], ['premises_address','Address of Premises Where Examination Was Made','textarea',1,'client'],
         ['equipment_type','Equipment','text',1,'equipment'], ['equipment_description','Description','textarea',1,'equipment'], ['manufacturer','Manufacturer','text',0,'equipment'],
-        ['equipment_id_number','ID Number','text',0,'equipment'], ['asset_number','Asset Number','text',0,'equipment'], ['chain_dimensions','Chain Dimensions','text',1,'equipment'],
+        ['equipment_id_number','ID Number','text',0,'equipment'], ['asset_number','OEM Cert Number','text',0,'equipment'], ['chain_dimensions','Chain Dimensions','text',1,'equipment'],
         ['standard','Standard','text',1,'equipment'], ['safe_working_load','Safe Working Load','text',1,'equipment'], ['date_of_manufacture','Date of Manufacture','date',0,'equipment'],
         ['date_of_last_examination','Date of Last Thorough Examination','date',1,'equipment'],
         ['first_examination_new_site','First Examination After Installation or Assembly at a New Site?','select',1,'checklist'],

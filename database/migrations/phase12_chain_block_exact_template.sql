@@ -20,7 +20,7 @@ INSERT INTO form_fields (template_id, field_key, label, help_text, field_type, i
 (@template_id,'equipment_description','Description',NULL,'textarea',1,NULL,NULL,1,0,'equipment',40,UTC_TIMESTAMP()),
 (@template_id,'manufacturer','Manufacturer',NULL,'text',0,NULL,NULL,1,0,'equipment',50,UTC_TIMESTAMP()),
 (@template_id,'equipment_id_number','ID Number','Defaults to the selected equipment asset code.','text',0,NULL,NULL,1,0,'equipment',60,UTC_TIMESTAMP()),
-(@template_id,'asset_number','Asset Number',NULL,'text',0,NULL,NULL,1,0,'equipment',70,UTC_TIMESTAMP()),
+(@template_id,'asset_number','OEM Cert Number',NULL,'text',0,NULL,NULL,1,0,'equipment',70,UTC_TIMESTAMP()),
 (@template_id,'chain_dimensions','Chain Dimensions',NULL,'text',1,NULL,NULL,1,0,'equipment',80,UTC_TIMESTAMP()),
 (@template_id,'standard','Standard',NULL,'text',1,NULL,NULL,1,0,'equipment',90,UTC_TIMESTAMP()),
 (@template_id,'safe_working_load','Safe Working Load',NULL,'text',1,NULL,NULL,1,0,'equipment',100,UTC_TIMESTAMP()),

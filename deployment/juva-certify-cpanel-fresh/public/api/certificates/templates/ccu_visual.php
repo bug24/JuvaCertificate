@@ -355,7 +355,7 @@ function ccu_render_certificate_pdf(string $path, array $payload): void
     }
     $y += $sy(38);
     $unitH = $sy(58);
-    $unitVals = [ccu_value($payload, 'unit_id_number') . "\n\nASSET\nNO:" . ccu_value($payload, 'asset_number'), ccu_value($payload, 'unit_quantity'), ccu_value($payload, 'description_of_unit'), ccu_value($payload, 'unit_tare_weight'), ccu_value($payload, 'unit_swl_payload'), ccu_value($payload, 'unit_gross_weight')];
+    $unitVals = [ccu_value($payload, 'unit_id_number') . "\n\nOEM CERT\nNO:" . ccu_value($payload, 'asset_number'), ccu_value($payload, 'unit_quantity'), ccu_value($payload, 'description_of_unit'), ccu_value($payload, 'unit_tare_weight'), ccu_value($payload, 'unit_swl_payload'), ccu_value($payload, 'unit_gross_weight')];
     $cx = $x;
     foreach ($unitVals as $i => $value) { $cell($cx, $y, $col[$i], $unitH, $value, 18, $i === 2, $i === 1 || $i >= 3 ? 'center' : 'left'); $cx += $col[$i]; }
 

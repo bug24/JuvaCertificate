@@ -96,7 +96,7 @@ function endless_round_webbing_sling_render_certificate_pdf(string $path, array 
     $y += 105;
     $leftW = 930; $sideW = 171;
     $dimensionsLabel = ($p['layout_profile'] ?? '') === 'general_thorough_examination' ? 'DIMENSIONS / SPECIFICATIONS' : 'CHAIN DIMENSIONS';
-    $equipment = "EQUIPMENT: " . strtoupper($field('equipment_type', (string) $p['equipment_name'])) . "\nDESCRIPTION: " . strtoupper($field('equipment_description')) . "\nMANUFACTURER: " . strtoupper($field('manufacturer')) . "\nID NUMBER: " . strtoupper($field('equipment_id_number', (string) $p['asset_code'])) . "\nASSET NUMBER: " . strtoupper($field('asset_number')) . "\n{$dimensionsLabel}: " . strtoupper($field('chain_dimensions')) . "\nSTANDARD: " . strtoupper($field('standard'));
+    $equipment = "EQUIPMENT: " . strtoupper($field('equipment_type', (string) $p['equipment_name'])) . "\nDESCRIPTION: " . strtoupper($field('equipment_description')) . "\nMANUFACTURER: " . strtoupper($field('manufacturer')) . "\nID NUMBER: " . strtoupper($field('equipment_id_number', (string) $p['asset_code'])) . "\nOEM CERT NUMBER: " . strtoupper($field('asset_number')) . "\n{$dimensionsLabel}: " . strtoupper($field('chain_dimensions')) . "\nSTANDARD: " . strtoupper($field('standard'));
     imagerectangle($im, $x, $y, $x + $leftW, $y + 205, certificate_color($im, $line));
     $equipmentLines = explode("\n", $equipment);
     $equipmentTitle = array_shift($equipmentLines);

@@ -65,7 +65,7 @@ function general_thorough_examination_blueprint(): array
             $field('equipment_description','Description','textarea',true,40,'equipment'),
             $field('manufacturer','Manufacturer','text',true,50,'equipment'),
             $field('equipment_id_number','Identification Number','text',true,60,'equipment'),
-            $field('asset_number','Asset Number','text',false,70,'equipment'),
+            $field('asset_number','OEM Cert Number','text',false,70,'equipment'),
             $field('chain_dimensions','Dimensions or Specifications','text',false,80,'equipment'),
             $field('standard','Standard','text',true,90,'equipment'),
             $field('safe_working_load','Safe Working Load','text',true,100,'equipment'),

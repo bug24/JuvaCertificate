@@ -20,7 +20,7 @@ function endless_round_webbing_sling_blueprint(): array
             $field('equipment_description','Description','textarea',true,50,'equipment'),
             $field('manufacturer','Manufacturer','text',true,60,'equipment'),
             $field('equipment_id_number','ID Number','text',false,70,'equipment','Defaults to equipment asset code.'),
-            $field('asset_number','Asset Number','text',false,80,'equipment'),
+            $field('asset_number','OEM Cert Number','text',false,80,'equipment'),
             $field('standard','Standard','text',true,90,'equipment'),
             $field('safe_working_load','Safe Working Load','text',true,100,'equipment'),
             $field('date_of_manufacture','Date of Manufacture','date',false,110,'equipment'),
