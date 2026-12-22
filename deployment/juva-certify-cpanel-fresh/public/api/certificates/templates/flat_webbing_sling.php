@@ -123,7 +123,11 @@ function flat_webbing_sling_render_certificate_pdf(string $path, array $p): void
         }
         $y += 10;
     } else {
-        $equipment = "EQUIPMENT: " . strtoupper($field('equipment_type', (string) $p['equipment_name'])) . "\nDESCRIPTION: " . strtoupper($field('equipment_description')) . "\nLENGTH: " . strtoupper($field('sling_length')) . "    WIDTH: " . strtoupper($field('sling_width')) . "    PLY: " . strtoupper($field('number_of_plies')) . "\nMANUFACTURER: " . strtoupper($field('manufacturer')) . "\nIDENTIFICATION NUMBER: " . strtoupper($field('identification_number', (string) $p['asset_code'])) . "\nOEM CERT NUMBER: " . strtoupper($field('asset_number')) . "\nSTANDARD: " . strtoupper($field('standard'));
+        if (($p['layout_profile'] ?? '') === 'sling_clamp_general') {
+            $equipment = "EQUIPMENT: " . strtoupper($field('equipment_type', (string) $p['equipment_name'])) . "\nDESCRIPTION: " . strtoupper($field('equipment_description')) . "\nJAW OPENING RANGE: " . strtoupper($field('jaw_opening_range')) . "    PLATE THICKNESS RANGE: " . strtoupper($field('plate_thickness_range')) . "\nMANUFACTURER: " . strtoupper($field('manufacturer')) . "\nIDENTIFICATION NUMBER: " . strtoupper($field('equipment_id_number', (string) $p['asset_code'])) . "\nOEM CERT NUMBER: " . strtoupper($field('asset_number')) . "\nSTANDARD: " . strtoupper($field('standard')) . "\nLOCKING MECHANISM CONDITION: " . strtoupper($field('lock_condition'));
+        } else {
+            $equipment = "EQUIPMENT: " . strtoupper($field('equipment_type', (string) $p['equipment_name'])) . "\nDESCRIPTION: " . strtoupper($field('equipment_description')) . "\nLENGTH: " . strtoupper($field('sling_length')) . "    WIDTH: " . strtoupper($field('sling_width')) . "    PLY: " . strtoupper($field('number_of_plies')) . "\nMANUFACTURER: " . strtoupper($field('manufacturer')) . "\nIDENTIFICATION NUMBER: " . strtoupper($field('identification_number', (string) $p['asset_code'])) . "\nOEM CERT NUMBER: " . strtoupper($field('asset_number')) . "\nSTANDARD: " . strtoupper($field('standard'));
+        }
         imagerectangle($im, $x, $y, $x + $leftW, $y + 205, certificate_color($im, $line));
         $equipmentLines = explode("\n", $equipment);
     $equipmentTitle = array_shift($equipmentLines);

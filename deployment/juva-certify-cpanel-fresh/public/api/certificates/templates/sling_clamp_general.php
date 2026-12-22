@@ -1,9 +1,15 @@
 <?php
 require_once __DIR__ . '/../mappers/sling_clamp_general_mapper.php';
 require_once __DIR__ . '/endless_round_webbing_sling.php';
+require_once __DIR__ . '/flat_webbing_sling.php';
 
 function sling_clamp_general_render_certificate_pdf(string $path, array $payload): void
 {
+    if (strcasecmp(trim((string) ($payload['category_name'] ?? '')), 'Horizontal Clamp') === 0) {
+        $payload['layout_profile'] = 'sling_clamp_general';
+        flat_webbing_sling_render_certificate_pdf($path, $payload);
+        return;
+    }
     $im = imagecreatetruecolor(1654, 2339);
     imagefilledrectangle($im, 0, 0, 1654, 2339, certificate_color($im, '#FFFFFF'));
     $font = certificate_find_font(false);
