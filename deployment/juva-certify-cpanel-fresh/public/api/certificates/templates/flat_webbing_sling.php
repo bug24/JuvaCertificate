@@ -126,9 +126,11 @@ function flat_webbing_sling_render_certificate_pdf(string $path, array $p): void
         $equipment = "EQUIPMENT: " . strtoupper($field('equipment_type', (string) $p['equipment_name'])) . "\nDESCRIPTION: " . strtoupper($field('equipment_description')) . "\nLENGTH: " . strtoupper($field('sling_length')) . "    WIDTH: " . strtoupper($field('sling_width')) . "    PLY: " . strtoupper($field('number_of_plies')) . "\nMANUFACTURER: " . strtoupper($field('manufacturer')) . "\nIDENTIFICATION NUMBER: " . strtoupper($field('identification_number', (string) $p['asset_code'])) . "\nASSET NUMBER: " . strtoupper($field('asset_number')) . "\nSTANDARD: " . strtoupper($field('standard'));
         imagerectangle($im, $x, $y, $x + $leftW, $y + 205, certificate_color($im, $line));
         $equipmentLines = explode("\n", $equipment);
-        $equipmentTitle = array_shift($equipmentLines);
-        $fit($im, $equipmentTitle, $x + 8, $y + 7, $leftW - 16, 42, 25, $bold);
-        $fit($im, implode("\n", $equipmentLines), $x + 8, $y + 50, $leftW - 16, 147, 18, $font);
+    $equipmentTitle = array_shift($equipmentLines);
+    $equipmentDescriptionLine = array_shift($equipmentLines);
+    $fit($im, $equipmentTitle, $x + 8, $y + 7, $leftW - 16, 42, 25, $bold);
+    $fit($im, $equipmentDescriptionLine, $x + 8, $y + 48, $leftW - 16, 30, 18, $bold);
+    $fit($im, implode("\n", $equipmentLines), $x + 8, $y + 78, $leftW - 16, 119, 17, $font);
         $cell($im, $x + $leftW, $y, $sideW, 205, "SAFE WORKING LOAD\n\n" . strtoupper($field('safe_working_load')), 18, $bold, 'center');
         $cell($im, $x + $leftW + $sideW, $y, $sideW, 205, "DATE OF MANUFACTURE\n\n" . flat_webbing_sling_date($field('date_of_manufacture')), 16, $font, 'center');
         $cell($im, $x + $leftW + ($sideW * 2), $y, $w - $leftW - ($sideW * 2), 205, "DATE OF LAST THOROUGH EXAMINATION\n\n" . flat_webbing_sling_date($field('last_thorough_examination_date')), 15, $font, 'center');

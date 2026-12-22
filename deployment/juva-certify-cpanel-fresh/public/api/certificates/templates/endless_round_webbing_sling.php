@@ -97,7 +97,7 @@ function endless_round_webbing_sling_render_certificate_pdf(string $path, array 
     $equipmentW = 780; $loadW = 220; $manufactureW = 220; $lastExamW = $w - $equipmentW - $loadW - $manufactureW; $equipmentH = 170;
     imagerectangle($im, $x, $y, $x + $equipmentW, $y + $equipmentH, certificate_color($im, $line));
     $equipmentType = strtoupper($field('equipment_type', (string) $p['equipment_name']));
-    $equipmentDetails = "Equipment: {$equipmentType}\nLength: " . strtoupper($field('length')) . "\nManufacturer: " . strtoupper($field('manufacturer')) . "\nI.D. Number: " . strtoupper($field('equipment_id_number', (string) $p['asset_code'])) . "\nStandard: " . strtoupper($field('standard'));
+    $equipmentDetails = "Equipment: {$equipmentType}\nDescription: " . strtoupper($field('equipment_description')) . "\nLength: " . strtoupper($field('length')) . "\nManufacturer: " . strtoupper($field('manufacturer')) . "\nI.D. Number: " . strtoupper($field('equipment_id_number', (string) $p['asset_code'])) . "\nStandard: " . strtoupper($field('standard'));
     $fit($im, 'Description and identification of the equipment:', $x + 8, $y + 26, $equipmentW - 16, 28, 17, $bold);
     $fit($im, $equipmentDetails, $x + 8, $y + 55, $equipmentW - 16, $equipmentH - 62, 17, $font);
     $loadX = $x + $equipmentW;

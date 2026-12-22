@@ -18,7 +18,9 @@ function eye_bolt_render_certificate_pdf(string $path, array $p): void
     $put($im,$asset.'/leea-logo.png',65,35,175,120); $put($im,certificate_runtime_asset('logo.png'),1940,20,330,190);
     $rounded($im,320,60,1900,155,18); $text($im,'JUVA-OIL SERVICES (NIG) LIMITED',1168,128,42,$bold,'center');
     $text($im,'CERTIFICATE OF THOROUGH EXAMINATION',1168,215,35,$bold,'center');
-    foreach(["This report complies with the Lifting Equipment Engineers Association's technical requirements",'The Lifting Operations and Lifting Equipment Regulations 1998 SI NO.2307','The Supply of Machinery (Safety) Regulation 1992 SI NO.3073','The Provision and Use of Work Equipment Regulations 1998 SI NO.2306','Nigeria Factories Act CAP F1 LFN, 2004'] as $i=>$r)$text($im,$r,1168,258+($i*24),17,$font,'center');
+    $equipmentDescription = trim((string) ($p['fields']['equipment_description'] ?? ''));
+    if ($equipmentDescription !== '') $text($im, strtoupper($equipmentDescription), 1168, 246, 20, $bold, 'center');
+    foreach(["This report complies with the Lifting Equipment Engineers Association's technical requirements",'The Lifting Operations and Lifting Equipment Regulations 1998 SI NO.2307','The Supply of Machinery (Safety) Regulation 1992 SI NO.3073','The Provision and Use of Work Equipment Regulations 1998 SI NO.2306','Nigeria Factories Act CAP F1 LFN, 2004'] as $i=>$r)$text($im,$r,1168,282+($i*24),17,$font,'center');
     $status=strtoupper((string)($p['status']??'VALID')); certificate_draw_status_badge($im,$status,2070,260,195,55,$bold,22);
 
     $x=60;$w=2219;$y=475;$fields=$p['fields'];

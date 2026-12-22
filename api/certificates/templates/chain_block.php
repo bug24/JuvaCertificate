@@ -189,8 +189,10 @@ function chain_block_render_certificate_pdf(string $path, array $p): void
     imagerectangle($im, $x, $y, $x + $leftW, $y + 205, certificate_color($im, $line));
     $equipmentLines = explode("\n", $equipment);
     $equipmentTitle = array_shift($equipmentLines);
+    $equipmentDescriptionLine = array_shift($equipmentLines);
     $fit($im, $equipmentTitle, $x + 8, $y + 7, $leftW - 16, 42, 25, $bold);
-    $fit($im, implode("\n", $equipmentLines), $x + 8, $y + 50, $leftW - 16, 147, 18, $font);
+    $fit($im, $equipmentDescriptionLine, $x + 8, $y + 48, $leftW - 16, 30, 18, $bold);
+    $fit($im, implode("\n", $equipmentLines), $x + 8, $y + 78, $leftW - 16, 119, 17, $font);
     $cell($im, $x + $leftW, $y, $sideW, 205, "SAFE WORKING LOAD\n\n" . strtoupper($field('safe_working_load')), 18, $bold, 'center');
     $cell($im, $x + $leftW + $sideW, $y, $sideW, 205, "DATE OF MANUFACTURE\n\n" . chain_block_date($field('date_of_manufacture')), 16, $font, 'center');
     $cell($im, $x + $leftW + ($sideW * 2), $y, $w - $leftW - ($sideW * 2), 205, "DATE OF LAST THOROUGH EXAMINATION\n\n" . chain_block_date($field('date_of_last_examination')), 15, $font, 'center');

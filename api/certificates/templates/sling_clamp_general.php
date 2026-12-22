@@ -21,6 +21,7 @@ function sling_clamp_general_render_certificate_pdf(string $path, array $payload
         'REPORT NUMBER' => (string) $payload['certificate_number'],
         'CLIENT' => (string) $payload['client_name'],
         'EQUIPMENT' => (string) $payload['equipment_name'],
+        'DESCRIPTION' => (string) ($payload['fields']['equipment_description'] ?? ''),
         'EXAMINATION DATE' => (string) $payload['examination_date'],
         'NEXT EXAMINATION DATE' => (string) $payload['next_examination_date'],
     ] as $label => $value) {

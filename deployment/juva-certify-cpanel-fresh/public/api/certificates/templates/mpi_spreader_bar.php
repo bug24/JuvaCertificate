@@ -36,7 +36,7 @@ function mpi_spreader_bar_render_certificate_pdf(string $path,array $p):void
     $cell($im,$x,$y,$half,105,"NAME AND ADDRESS OF EMPLOYER FOR WHOM THE THOROUGH EXAMINATION WAS MADE:\n".strtoupper((string)$p['client_name'])."\n".strtoupper((string)$p['client_address']),17,$font);
     $cell($im,$x+$half,$y,$w-$half,105,"ADDRESS OF PREMISES AT WHICH THE EXAMINATION WAS MADE:\n".strtoupper($field('premises_address')),17,$font,'center');$y+=105;
     $left=(int)($w*.55);
-    $cell($im,$x,$y,$left,210,"ITEM INSPECTED: ".strtoupper($field('item_inspected',(string)$p['equipment_name']))."\n\nSERIAL NUMBER: ".strtoupper($field('serial_number',(string)$p['asset_code']))."\n\nSTANDARD USED: ".strtoupper($field('standard_used'))."\n\nSAFE WORKING LOAD: ".strtoupper($field('safe_working_load')),18,$font);
+    $cell($im,$x,$y,$left,210,"ITEM INSPECTED: ".strtoupper($field('item_inspected',(string)$p['equipment_name']))."\n\nDESCRIPTION: ".strtoupper($field('equipment_description'))."\n\nSERIAL NUMBER: ".strtoupper($field('serial_number',(string)$p['asset_code']))."\n\nSTANDARD USED: ".strtoupper($field('standard_used'))."\n\nSAFE WORKING LOAD: ".strtoupper($field('safe_working_load')),18,$font);
     $cell($im,$x+$left,$y,$w-$left,210,"TYPE OF MATERIAL: ".strtoupper($field('material_type'))."\n\nAREAS INSPECTED / SURFACE CONDITION: ".strtoupper($field('inspection_area_surface_condition'))."\n\nACCEPTANCE LIMITS: ".strtoupper($field('acceptance_limits'))."\n\nDIMENSION: ".strtoupper($field('dimension')),18,$font);$y+=245;
     $mpW=(int)($w*.60);$dpW=$w-$mpW;
     $cell($im,$x,$y,$mpW,50,'MAGNETIC PARTICLE',22,$bold,'center');$cell($im,$x+$mpW,$y,$dpW,50,'DYE PENETRANT',22,$bold,'center');$y+=50;

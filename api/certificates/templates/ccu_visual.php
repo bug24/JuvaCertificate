@@ -409,6 +409,11 @@ function ccu_render_certificate_pdf(string $path, array $payload): void
         $cell($x + $sx(460), $y, $w - $sx(460), $sy(15), $row[2], 15, true);
         $y += $sy(15);
     }
+    $equipmentDescription = ccu_value($payload, 'equipment_description');
+    if (trim($equipmentDescription) !== '') {
+        $cell($x, $y, $w, $sy(18), 'DESCRIPTION: ' . strtoupper($equipmentDescription), 15, true);
+        $y += $sy(18);
+    }
     $cell($x, $y, $sx(400), $sy(42), 'TEST RESULT: ' . ccu_value($payload, 'test_result'), 15, true);
     $cell($x + $sx(400), $y, $w - $sx(400), $sy(42), 'DUE DATE: ' . ccu_display_date((string) $payload['expiry_date']), 23, true, 'center');
     $y += $sy(42);
@@ -457,9 +462,3 @@ function ccu_render_certificate_pdf(string $path, array $payload): void
     imagedestroy($canvas);
     certificate_create_jpeg_pdf($path, $jpegPath);
 }
-
-
-
-
-
-

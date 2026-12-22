@@ -60,10 +60,12 @@ function shackles_render_certificate_pdf(string $path, array $p): void
     $text($im,'JUVA-OIL SERVICES NIGERIA LIMITED',1168,130,42,$bold,'center');
     $text($im,'CERTIFICATE OF THOROUGH EXAMINATION',1168,215,35,$bold,'center');
     $text($im,'SHACKLE',1168,255,27,$bold,'center');
-    foreach(["This report complies with the Lifting Equipment Engineers Association's technical requirements",'The Lifting Operations and Lifting Equipment Regulations 1998 SI NO.2307','The Supply of Machinery (Safety) Regulation 1992 SI NO.3073','The Provision and Use of Work Equipment Regulations 1998 SI NO.2306','Nigeria Factories Act CAP F1 LFN, 2004'] as $i=>$regulation)$text($im,$regulation,1168,288+($i*24),17,$font,'center');
+    $equipmentDescription = trim((string) ($p['fields']['equipment_description'] ?? ''));
+    if ($equipmentDescription !== '') $text($im, strtoupper($equipmentDescription), 1168, 282, 20, $bold, 'center');
+    foreach(["This report complies with the Lifting Equipment Engineers Association's technical requirements",'The Lifting Operations and Lifting Equipment Regulations 1998 SI NO.2307','The Supply of Machinery (Safety) Regulation 1992 SI NO.3073','The Provision and Use of Work Equipment Regulations 1998 SI NO.2306','Nigeria Factories Act CAP F1 LFN, 2004'] as $i=>$regulation)$text($im,$regulation,1168,312+($i*24),17,$font,'center');
     $status=strtoupper((string)($p['status']??'VALID')); certificate_draw_status_badge($im,$status,2070,260,195,55,$bold,22);
 
-    $x=60;$w=2219;$y=420;$fields=$p['fields'];
+    $x=60;$w=2219;$y=444;$fields=$p['fields'];
     $metaWidths=[520,630,500,569];$metaLabels=['CERTIFICATE NO:','DATE OF THIS THOROUGH EXAMINATION:','COLOUR CODE:','STANDARD:'];$metaValues=[strtoupper((string)$p['certificate_number']),shackles_date((string)$p['examination_date']),strtoupper((string)($fields['colour_code']??'')),strtoupper((string)($fields['standard']??''))];$cx=$x;foreach($metaWidths as $i=>$cw){$labelValueCell($im,$cx,$y,$cw,68,$metaLabels[$i],$metaValues[$i],13,17,'center');$cx+=$cw;}$y+=82;
     $clientW=840;$premW=720;$legendW=$w-$clientW-$premW;
     $labelValueCell($im,$x,$y,$clientW,115,'NAME AND ADDRESS OF EMPLOYER FOR WHOM THE THOROUGH EXAMINATION WAS MADE:',strtoupper((string)$p['client_name'])."\n".strtoupper((string)$p['client_address']),14,18);
