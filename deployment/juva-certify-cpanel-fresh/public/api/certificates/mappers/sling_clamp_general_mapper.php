@@ -16,6 +16,7 @@ function sling_clamp_general_payload(array $inspection, array $rows, string $num
 {
     $payload = general_thorough_examination_payload($inspection, $rows, $number, $revision, $verifyUrl, $issuedAt, $expiry);
     $payload['layout_profile'] = 'sling_clamp_general';
+    $payload['category_name'] = (string) ($inspection['category_name'] ?? '');
     $payload['field_rows'] = [];
     foreach ($rows as $row) {
         $key = (string) ($row['field_key'] ?? '');
