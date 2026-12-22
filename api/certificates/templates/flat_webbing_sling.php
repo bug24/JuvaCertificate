@@ -91,8 +91,8 @@ function flat_webbing_sling_render_certificate_pdf(string $path, array $p): void
         "CERTIFICATE NUMBER\n" . (string) $p['certificate_number'],
     ] as $i => $value) { $cw = (int) $meta[$i]; $cell($im, $cx, $y, $cw, 78, $value, 18, $bold, 'center'); $cx += $cw; }
     $y += 78;
-    $cell($im, $x, $y, 722, 105, "NAME AND ADDRESS OF EMPLOYER FOR WHOM THE THOROUGH EXAMINATION WAS MADE:\n" . strtoupper((string) $p['client_name']) . "\n" . strtoupper((string) $p['client_address']), 18, $font);
-    $cell($im, $x + 722, $y, 722, 105, "ADDRESS OF PREMISES WHERE EXAMINATION WAS MADE\n" . strtoupper((string) $p['inspection_location']), 18, $font);
+    $cell($im, $x, $y, 722, 105, "NAME AND ADDRESS OF EMPLOYER FOR WHOM THE THOROUGH EXAMINATION WAS MADE:\n" . strtoupper($field('client_name', (string) $p['client_name'])) . "\n" . strtoupper($field('client_address', (string) $p['client_address'])), 18, $font);
+    $cell($im, $x + 722, $y, 722, 105, "ADDRESS OF PREMISES WHERE EXAMINATION WAS MADE\n" . strtoupper($field('inspection_location')), 18, $font);
     $y += 105;
     $leftW = 930; $sideW = 171;
     if (($p['layout_profile'] ?? '') === 'webbing_sling') {
@@ -124,7 +124,7 @@ function flat_webbing_sling_render_certificate_pdf(string $path, array $p): void
         $y += 10;
     } else {
         if (($p['layout_profile'] ?? '') === 'sling_clamp_general') {
-            $equipment = "EQUIPMENT: " . strtoupper($field('equipment_type', (string) $p['equipment_name'])) . "\nDESCRIPTION: " . strtoupper($field('equipment_description')) . "\nJAW OPENING RANGE: " . strtoupper($field('jaw_opening_range')) . "    PLATE THICKNESS RANGE: " . strtoupper($field('plate_thickness_range')) . "\nMANUFACTURER: " . strtoupper($field('manufacturer')) . "\nIDENTIFICATION NUMBER: " . strtoupper($field('equipment_id_number', (string) $p['asset_code'])) . "\nOEM CERT NUMBER: " . strtoupper($field('asset_number')) . "\nSTANDARD: " . strtoupper($field('standard')) . "\nLOCKING MECHANISM CONDITION: " . strtoupper($field('lock_condition'));
+            $equipment = "EQUIPMENT: " . strtoupper($field('equipment_type', (string) $p['equipment_name'])) . "\nDESCRIPTION: " . strtoupper($field('equipment_description'));
         } else {
             $equipment = "EQUIPMENT: " . strtoupper($field('equipment_type', (string) $p['equipment_name'])) . "\nDESCRIPTION: " . strtoupper($field('equipment_description')) . "\nLENGTH: " . strtoupper($field('sling_length')) . "    WIDTH: " . strtoupper($field('sling_width')) . "    PLY: " . strtoupper($field('number_of_plies')) . "\nMANUFACTURER: " . strtoupper($field('manufacturer')) . "\nIDENTIFICATION NUMBER: " . strtoupper($field('identification_number', (string) $p['asset_code'])) . "\nOEM CERT NUMBER: " . strtoupper($field('asset_number')) . "\nSTANDARD: " . strtoupper($field('standard'));
         }
@@ -134,10 +134,24 @@ function flat_webbing_sling_render_certificate_pdf(string $path, array $p): void
     $equipmentDescriptionLine = array_shift($equipmentLines);
     $fit($im, $equipmentTitle, $x + 8, $y + 7, $leftW - 16, 42, 25, $bold);
     $fit($im, $equipmentDescriptionLine, $x + 8, $y + 48, $leftW - 16, 30, 18, $bold);
-    $fit($im, implode("\n", $equipmentLines), $x + 8, $y + 78, $leftW - 16, 119, 17, $font);
+    if (($p['layout_profile'] ?? '') === 'sling_clamp_general') {
+        $clampDetails = [
+            ['JAW OPENING RANGE', $field('jaw_opening_range')], ['PLATE THICKNESS RANGE', $field('plate_thickness_range')],
+            ['MANUFACTURER', $field('manufacturer')], ['IDENTIFICATION NUMBER', $field('equipment_identifier', (string) $p['asset_code'])],
+            ['OEM CERT NUMBER', $field('asset_number')], ['STANDARD', $field('standard')], ['LOCKING MECHANISM CONDITION', $field('lock_condition')],
+        ];
+        foreach ($clampDetails as $index => [$label, $value]) {
+            $lineY = $y + 79 + ($index * 16);
+            ccu_draw_text_fit($im, $label . ':', $x + 8, $lineY, 222, 16, 13, $ink, $bold, false, 'left');
+            ccu_draw_text_fit($im, strtoupper($value), $x + 234, $lineY, $leftW - 246, 16, 13, $ink, $font, false, 'left');
+        }
+    } else {
+        $fit($im, implode("\n", $equipmentLines), $x + 8, $y + 78, $leftW - 16, 119, 17, $font);
+    }
         $cell($im, $x + $leftW, $y, $sideW, 205, "SAFE WORKING LOAD\n\n" . strtoupper($field('safe_working_load')), 18, $bold, 'center');
         $cell($im, $x + $leftW + $sideW, $y, $sideW, 205, "DATE OF MANUFACTURE\n\n" . flat_webbing_sling_date($field('date_of_manufacture')), 16, $font, 'center');
-        $cell($im, $x + $leftW + ($sideW * 2), $y, $w - $leftW - ($sideW * 2), 205, "DATE OF LAST THOROUGH EXAMINATION\n\n" . flat_webbing_sling_date($field('last_thorough_examination_date')), 15, $font, 'center');
+        $lastExamKey = ($p['layout_profile'] ?? '') === 'sling_clamp_general' ? 'date_of_previous_examination' : 'last_thorough_examination_date';
+        $cell($im, $x + $leftW + ($sideW * 2), $y, $w - $leftW - ($sideW * 2), 205, "DATE OF LAST THOROUGH EXAMINATION\n\n" . flat_webbing_sling_date($field($lastExamKey)), 15, $font, 'center');
         $y += 205;
     }
     $checkY = $y;
@@ -150,16 +164,19 @@ function flat_webbing_sling_render_certificate_pdf(string $path, array $p): void
     $yn($im, $x + $half, $checkY + 174, $w - $half, 58, 'Was the examination carried out after exceptional circumstances?', $field('examined_after_exceptional_circumstances'));
     $y += 232;
 
+    $defectDescriptionKey = ($p['layout_profile'] ?? '') === 'sling_clamp_general' ? 'defects_affecting_safety' : 'defect_description';
     $cell($im, $x, $y, 440, 88, 'IDENTIFICATION AND DESCRIPTION OF DEFECTS', 17, $bold);
-    $cell($im, $x + 440, $y, $w - 440, 88, $field('defect_description', 'NONE'), 18, $font); $y += 88;
+    $cell($im, $x + 440, $y, $w - 440, 88, $field($defectDescriptionKey, 'NONE'), 18, $font); $y += 88;
     $yn($im, $x, $y, $w, 58, 'Is the above a defect which is of immediate danger to persons?', $field('defect_immediate_danger')); $y += 58;
     $yn($im, $x, $y, $w, 58, 'Is the defect not yet dangerous but could become a danger to persons?', $field('defect_future_danger')); $y += 58;
     $cell($im, $x, $y, 650, 60, 'DATE BY WHICH CORRECTIVE ACTION MUST BE COMPLETED', 17, $bold);
     $cell($im, $x + 650, $y, $w - 650, 60, flat_webbing_sling_date($field('action_due_date')), 18, $font, 'center'); $y += 60;
+    $repairKey = ($p['layout_profile'] ?? '') === 'sling_clamp_general' ? 'repairs_or_tests_required' : 'repair_required';
+    $observationsKey = ($p['layout_profile'] ?? '') === 'sling_clamp_general' ? 'additional_remarks' : 'observations';
     foreach ([
-        ['REPAIR, RENEWAL OR ALTERATION REQUIRED', 'repair_required', 72],
+        ['REPAIR, RENEWAL OR ALTERATION REQUIRED', $repairKey, 72],
         ['TESTS CARRIED OUT', 'tests_carried_out', 72],
-        ['OBSERVATIONS / ADDITIONAL COMMENTS', 'observations', 82],
+        ['OBSERVATIONS / ADDITIONAL COMMENTS', $observationsKey, 82],
     ] as $row) {
         $cell($im, $x, $y, 440, $row[2], $row[0], 17, $bold);
         $cell($im, $x + 440, $y, $w - 440, $row[2], $field($row[1], 'NONE'), 18, $font);
@@ -167,11 +184,15 @@ function flat_webbing_sling_render_certificate_pdf(string $path, array $p): void
     }
     $yn($im, $x, $y, $w, 64, 'IS THIS EQUIPMENT FIT FOR PURPOSE?', $field('fit_for_purpose')); $y += 64;    $signW = (int) ($w / 3);
     $cell($im, $x, $y, $signW, 125, "INSPECTOR\n" . strtoupper((string) $p['inspector_name']) . "\n" . strtoupper((string) $p['inspector_qualification']) . "\nSIGNATURE:", 16, $font);
-    $cell($im, $x + $signW, $y, $signW, 125, "AUTHENTICATOR\n" . strtoupper($field('authenticator_name')) . "\n" . strtoupper($field('authenticator_qualification')) . "\nSIGNATURE:", 16, $font);
+    $auth = is_array($p['authentication'] ?? null) ? $p['authentication'] : [];
+    $authName = (string) ($auth['authenticator_name_snapshot'] ?? $field('authenticator_name'));
+    $authQualification = (string) ($auth['authenticator_qualifications_snapshot'] ?? $field('authenticator_qualification'));
+    $cell($im, $x + $signW, $y, $signW, 125, "AUTHENTICATOR\n" . strtoupper($authName) . "\n" . strtoupper($authQualification) . "\nSIGNATURE:", 16, $font);
     imagefilledrectangle($im, $x + ($signW * 2), $y, $x + $w, $y + 125, certificate_color($im, '#FDECEC'));
     $cell($im, $x + ($signW * 2), $y, $w - ($signW * 2), 125, "NEXT THOROUGH EXAMINATION DATE\n\n" . flat_webbing_sling_date((string) $p['next_examination_date']), 18, $bold, 'center');
-    $authentication = is_array($p['authentication'] ?? null) ? $p['authentication'] : [];
+    $authentication = $auth;
     if (!empty($authentication['inspector_signature_path'])) { $put($im, (string) $authentication['inspector_signature_path'], $x + 210, $y + 52, 250, 68); }
+    if (($p['layout_profile'] ?? '') === 'sling_clamp_general' && !empty($authentication['authenticator_signature_path'])) { $put($im, (string) $authentication['authenticator_signature_path'], $x + $signW + 180, $y + 52, 250, 68); }
     $y += 125;
     $company = $p['company'];
     $cell($im, $x, $y, $w, 105, strtoupper((string) $company['name']) . "\nREGISTERED: " . (string) $company['registered'] . " | OPERATIONAL: " . (string) $company['operational'] . "\nPHONE: " . (string) $company['phone'] . ' | EMAIL: ' . (string) $company['email'] . ' | WEBSITE: ' . (string) $company['website'], 15, $font);
