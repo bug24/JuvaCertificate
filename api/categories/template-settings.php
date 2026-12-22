@@ -4,7 +4,7 @@ require_once __DIR__ . '/../_bootstrap.php';
 require_method('POST');
 $user = require_permission('categories.manage');
 require_csrf();
-$input = json_body();
+$input = json_input();
 $categoryId = isset($input['category_id']) ? (int) $input['category_id'] : 0;
 if ($categoryId < 1) api_error('Category id is required.', 422, ['category_id' => 'Required.']);
 $stmt = db()->prepare('SELECT * FROM form_templates WHERE category_id=? ORDER BY version DESC LIMIT 1');

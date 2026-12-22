@@ -4,7 +4,7 @@ require_once __DIR__ . '/../_bootstrap.php';
 require_method('POST');
 $user = require_any_permission(['inspections.edit', 'inspections.review']);
 require_csrf();
-$body = json_body();
+$body = json_input();
 $attachmentId = isset($body['attachment_id']) ? (int) $body['attachment_id'] : 0;
 if ($attachmentId < 1) {
     api_error('Attachment id is required.', 422, ['attachment_id' => 'Required.']);
