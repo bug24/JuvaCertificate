@@ -197,6 +197,7 @@ export function EnhancedInspectionWorkflowPage({ csrf, user, apiBase, request, o
   const filteredEquipment = useMemo(() => equipment.filter((item) => String(item.status || "active") === "active" && (!form.client_id || String(item.client_id) === String(form.client_id))), [equipment, form.client_id]);
   const lifecycleLabel = (status: string) => ({ draft: "Draft", submitted: "Submitted", correction: "Returned", approved: "Approved", issued: "Certificate Issued", revoked: "Revoked", expired: "Expired" }[status] || status);
   const isEditingDraft = Boolean(form.id);
+  const isClonedDraft = Boolean(sourceReference);
   const displayedReference = form.reference || referencePreview || "";
   const selectedCategory = categories.find((item) => String(item.id) === String(form.category_id || ""));
   const isCcuCategory = String(selectedCategory?.template_family || "") === "ccu_visual";
@@ -339,7 +340,7 @@ export function EnhancedInspectionWorkflowPage({ csrf, user, apiBase, request, o
   }
 
   useEffect(() => {
-    if (!selectedEquipment) return;
+    if (isClonedDraft || !selectedEquipment) return;
     const authoritative: Record<string, string> = {
       client_address: String(selectedClient?.address || ""),
       inspection_location: String(form.location || selectedEquipment.location || ""),
@@ -408,7 +409,7 @@ export function EnhancedInspectionWorkflowPage({ csrf, user, apiBase, request, o
       }
       return changed ? next : current;
     });
-  }, [isShackles, isWebbingSling, isGeneralLiftingAccessory, hasPreviousExamination, selectedEquipment, selectedClient, form.location, form.next_due_date, fields, sections]);
+  }, [isClonedDraft, isShackles, isWebbingSling, isGeneralLiftingAccessory, hasPreviousExamination, selectedEquipment, selectedClient, form.location, form.next_due_date, fields, sections]);
 
   function renderProfileField(field: RecordRow): ReactNode | null {
     const key = String(field.field_key || "");
@@ -513,7 +514,7 @@ export function EnhancedInspectionWorkflowPage({ csrf, user, apiBase, request, o
     const key = String(field.field_key || "");
     const authoritativePreviousDate = hasPreviousExamination && ["date_of_previous_examination", "previous_examination_date", "last_thorough_examination_date", "date_last_examined"].includes(key);
     const authoritativeEquipmentId = Boolean(selectedEquipment?.serial_number) && key === "equipment_id_number";
-    const authoritative = authoritativePreviousDate || authoritativeEquipmentId || (isShackles && ["client_address", "inspection_location", "accessory_type", "manufacturer", "standard", "date_of_manufacture", "safe_working_load"].includes(key));
+    const authoritative = !isClonedDraft && (authoritativePreviousDate || authoritativeEquipmentId || (isShackles && ["client_address", "inspection_location", "accessory_type", "manufacturer", "standard", "date_of_manufacture", "safe_working_load"].includes(key)));
     if (partialDateKey(key)) return <PartialDateInput value={value} disabled={authoritative} onChange={(next) => setDynamicValue(Number(field.id), next)} />;
     if (type === "textarea") return <textarea value={value} onChange={(e) => setDynamicValue(Number(field.id), e.target.value)} placeholder={placeholder} />;
     if (type === "select" || type === "pass_fail") {
@@ -546,9 +547,9 @@ export function EnhancedInspectionWorkflowPage({ csrf, user, apiBase, request, o
         {filteredEquipment.filter((item) => !selectedIds.has(String(item.id)) || String(item.id) === currentId).map((item) => <option key={item.id} value={item.id}>{item.name}{item.description ? ` - ${item.description}` : ""}</option>)}
       </select>;
     }
-    if (isGeneralLiftingAccessory && key === "serial_number") return <input value={String(rowIndex + 1)} readOnly aria-label={`Serial number ${rowIndex + 1}`} title="Automatically numbered row" />;
+    if (isGeneralLiftingAccessory && key === "serial_number") return <input value={isClonedDraft ? value : String(rowIndex + 1)} readOnly={!isClonedDraft} onChange={(e) => updateSectionCell(sectionKey, rowIndex, key, e.target.value)} aria-label={`Serial number ${rowIndex + 1}`} title={isClonedDraft ? "Cloned value; editable" : "Automatically numbered row"} />;
     const linkedExaminationDate = rowIndex === 0 && ((historicalExaminationKey && hasPreviousExamination) || (key === "next_thorough_examination_date" && Boolean(form.next_due_date)));
-    const authoritative = linkedExaminationDate || (isShackles && rowIndex === 0 && ["identification_number", "serial_number", "description", "swl_wll", "working_load_limit", "manufacturer", "date_last_examined", "last_thorough_examination_date"].includes(key) && (!historicalExaminationKey || hasPreviousExamination));
+    const authoritative = !isClonedDraft && (linkedExaminationDate || (isShackles && rowIndex === 0 && ["identification_number", "serial_number", "description", "swl_wll", "working_load_limit", "manufacturer", "date_last_examined", "last_thorough_examination_date"].includes(key) && (!historicalExaminationKey || hasPreviousExamination)));
     if (partialDateKey(key)) return <PartialDateInput value={value} disabled={authoritative} onChange={(next) => updateSectionCell(sectionKey, rowIndex, key, next)} />;
     if (type === "textarea") {
       return <textarea value={value} onChange={(e) => updateSectionCell(sectionKey, rowIndex, String(column.column_key), e.target.value)} placeholder={column.placeholder_text || ""} />;
