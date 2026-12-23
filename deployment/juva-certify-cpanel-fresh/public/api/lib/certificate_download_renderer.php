@@ -85,6 +85,7 @@ function certificate_render_existing_download(array $certificate): ?string
     elseif ($family === 'hook') $payload = hook_payload($inspection,$rows,$items,$number,$revisionNumber,$verify,$issued,$expiry);
     elseif ($family === 'mpi_spreader_bar') $payload = mpi_spreader_bar_payload($inspection,$rows,$number,$revisionNumber,$verify,$issued,$expiry);
     elseif ($family === 'general_lifting_accessory') $payload = general_lifting_accessory_payload($inspection,$rows,$items,$number,$revisionNumber,$verify,$issued,$expiry);
+    elseif ($family === 'sling_clamp_general') $payload = sling_clamp_general_payload($inspection,$rows,$number,$revisionNumber,$verify,$issued,$expiry);
     elseif ($family === 'general_thorough_examination') $payload = general_thorough_examination_payload($inspection,$rows,$number,$revisionNumber,$verify,$issued,$expiry);
     else $payload = certificate_build_payload($inspection,$rows,[],$number,$revisionNumber,$verify,$issued,$expiry,$fingerprint);
 
@@ -117,6 +118,7 @@ function certificate_render_existing_download(array $certificate): ?string
         elseif ($family === 'hook') hook_render_certificate_pdf($path,$payload);
         elseif ($family === 'mpi_spreader_bar') mpi_spreader_bar_render_certificate_pdf($path,$payload);
         elseif ($family === 'general_lifting_accessory') general_lifting_accessory_render_certificate_pdf($path,$payload);
+        elseif ($family === 'sling_clamp_general') sling_clamp_general_render_certificate_pdf($path,$payload);
         elseif ($family === 'general_thorough_examination') general_thorough_examination_render_certificate_pdf($path,$payload);
         else write_certificate_pdf($path,$payload);
     } catch (Throwable $error) {
