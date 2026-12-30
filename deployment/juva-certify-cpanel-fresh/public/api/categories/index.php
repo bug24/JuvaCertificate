@@ -127,6 +127,22 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET') {
 $user = require_any_permission(['categories.create','categories.manage']);
 require_csrf();
 $input = json_input();
+$sourceCategoryId = (int) ($input['source_category_id'] ?? 0);
+$sourceTemplateId = 0;
+if ($sourceCategoryId > 0) {
+    $source = db()->prepare("SELECT c.certificate_template, c.template_family, c.layout_key, c.source_sample, c.schema_version, t.id AS template_id
+        FROM certification_categories c JOIN form_templates t ON t.category_id = c.id
+        WHERE c.id = ? AND c.status = 'active' AND t.status = 'active' ORDER BY t.version DESC LIMIT 1");
+    $source->execute([$sourceCategoryId]);
+    $sourceRow = $source->fetch();
+    if (!$sourceRow) {
+        api_error('Choose an active category with an active certificate form.', 422, ['source_category_id' => 'Invalid template source.']);
+    }
+    $sourceTemplateId = (int) $sourceRow['template_id'];
+    foreach (['certificate_template', 'template_family', 'layout_key', 'source_sample', 'schema_version'] as $key) {
+        $input[$key] = $sourceRow[$key];
+    }
+}
 [$errors, $payload] = validate_category_payload($input);
 if ($errors) {
     api_error('Please correct the highlighted fields.', 422, $errors);
@@ -156,10 +172,20 @@ try {
         now_sql(),
     ]);
     $categoryId = (int) $pdo->lastInsertId();
-    $template = $pdo->prepare('INSERT INTO form_templates (category_id, name, version, status, created_at, updated_at) VALUES (?, ?, 1, ?, ?, ?)');
-    $template->execute([$categoryId, $payload['name'] . ' Form', 'active', now_sql(), now_sql()]);
+    if ($sourceTemplateId) {
+        $template = $pdo->prepare("INSERT INTO form_templates (category_id, name, version, status, show_inspector_signature, show_authenticator_signature, show_company_stamp, requires_evidence, minimum_evidence_files, allowed_evidence_types, requires_inspection_photo, requires_inspector_signature, requires_authenticator_signature, requires_company_stamp, created_at, updated_at)
+            SELECT ?, ?, 1, 'active', show_inspector_signature, show_authenticator_signature, show_company_stamp, requires_evidence, minimum_evidence_files, allowed_evidence_types, requires_inspection_photo, requires_inspector_signature, requires_authenticator_signature, requires_company_stamp, ?, ? FROM form_templates WHERE id = ?");
+        $template->execute([$categoryId, $payload['name'] . ' Form', now_sql(), now_sql(), $sourceTemplateId]);
+    } else {
+        $template = $pdo->prepare('INSERT INTO form_templates (category_id, name, version, status, created_at, updated_at) VALUES (?, ?, 1, ?, ?, ?)');
+        $template->execute([$categoryId, $payload['name'] . ' Form', 'active', now_sql(), now_sql()]);
+    }
     $templateId = (int) $pdo->lastInsertId();
 
+    if ($sourceTemplateId) {
+        require_once __DIR__ . '/../lib/copy_category_form.php';
+        copy_category_form_contents($pdo, $sourceTemplateId, $templateId);
+    } else {
     $fields = [
         ['client_name', 'Client Name', 'Client or asset owner shown on the certificate.', null, 'text', 1, 10, 'summary'],
         ['equipment_identifier', 'Equipment ID / Tag Number', 'Tag, asset number, serial or ID used by the client.', null, 'text', 1, 20, 'equipment'],
@@ -170,6 +196,7 @@ try {
     $fieldStmt = $pdo->prepare('INSERT INTO form_fields (template_id, field_key, label, help_text, placeholder_text, field_type, is_required, appears_on_pdf, editable_after_approval, pdf_section, repeatable_group, sort_order, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)');
     foreach ($fields as $field) {
         $fieldStmt->execute([$templateId, $field[0], $field[1], $field[2], $field[3], $field[4], $field[5], 1, 0, $field[7], null, $field[6], now_sql()]);
+    }
     }
     $pdo->commit();
 

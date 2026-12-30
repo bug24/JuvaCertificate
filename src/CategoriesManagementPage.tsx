@@ -11,7 +11,7 @@ type Props = { csrf: string; request: ApiRequest; isSuperAdmin?: boolean };
 const fieldTypes = ["text", "textarea", "number", "date", "select", "checkbox", "pass_fail", "photo", "signature"];
 const columnTypes = fieldTypes.filter((type) => !["photo", "signature"].includes(type));
 const mimes = [["JPG / JPEG", "image/jpeg"], ["PNG", "image/png"], ["WebP", "image/webp"], ["PDF", "application/pdf"]];
-const emptyCategory = { code: "", short_code: "", name: "", description: "", validity_months: "12", status: "active", requires_review: true };
+const emptyCategory = { code: "", short_code: "", name: "", description: "", validity_months: "12", status: "active", requires_review: true, source_category_id: "" };
 const emptyField = { field_key: "", label: "", help_text: "", placeholder_text: "", field_type: "text", is_required: false, appears_on_pdf: true, pdf_section: "summary", sort_order: "100", options: "" };
 const emptyTable = { section_key: "", label: "", help_text: "", min_rows: "0", max_rows: "", pdf_section: "checklist", sort_order: "100" };
 const emptyColumn = { section_id: "", column_key: "", label: "", column_type: "text", is_required: false, appears_on_pdf: true, sort_order: "100", options: "" };
@@ -22,7 +22,7 @@ function Panel({ title, action, children }: { title: string; action?: React.Reac
 function keyFrom(value: string) { return value.trim().toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_+|_+$/g, "").slice(0, 100); }
 function options(value: string) { const list = value.split(",").map((item) => item.trim()).filter(Boolean); return list.length ? list : null; }
 function categoryForm(item: Row) {
-  return { code: item.code || "", short_code: item.short_code || "", name: item.name || "", description: item.description || "", validity_months: String(item.validity_months || 12), status: item.status || "active", requires_review: Number(item.requires_review ?? 1) === 1 };
+  return { ...emptyCategory, code: item.code || "", short_code: item.short_code || "", name: item.name || "", description: item.description || "", validity_months: String(item.validity_months || 12), status: item.status || "active", requires_review: Number(item.requires_review ?? 1) === 1 };
 }
 
 export function CategoriesManagementPage({ csrf, request, isSuperAdmin = false }: Props) {
@@ -71,7 +71,7 @@ export function CategoriesManagementPage({ csrf, request, isSuperAdmin = false }
     event.preventDefault(); setError(""); setMessage("");
     const result = await request<{ category: Row }>("/categories/index.php", { method: "POST", body: JSON.stringify({ ...create, code: create.code || create.short_code, validity_months: Number(create.validity_months) }) }, csrf);
     if (result.error) { setError(result.error); return; }
-    setCreate(emptyCategory); setMessage("Category created with a safe starter form."); await load(Number(result.data?.category?.id));
+    setCreate(emptyCategory); setMessage("Category and its entry form created."); await load(Number(result.data?.category?.id));
   }
   async function saveDetails() {
     if (!selected) return;
@@ -166,6 +166,7 @@ export function CategoriesManagementPage({ csrf, request, isSuperAdmin = false }
         <label>Short code<input required value={create.short_code} onChange={(event) => { const value = event.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ""); setCreate({ ...create, short_code: value, code: value }); }} /></label>
         <label>Validity period (months)<input type="number" min="1" max="120" value={create.validity_months} onChange={(event) => setCreate({ ...create, validity_months: event.target.value })} /></label>
         <label>Status<select value={create.status} onChange={(event) => setCreate({ ...create, status: event.target.value })}><option value="active">Active</option><option value="inactive">Inactive</option></select></label>
+        <label className="wide-field">Certificate template and entry form<select value={create.source_category_id} onChange={(event) => setCreate({ ...create, source_category_id: event.target.value })}><option value="">Default starter form</option>{categories.filter((item) => Number(item.current_version) > 0 && item.status === "active").map((item) => <option key={item.id} value={item.id}>{item.name} ({item.short_code || item.code})</option>)}</select><small>Copies the selected category’s certificate layout and entry form. You can edit the new form independently.</small></label>
         <label className="wide-field">Description<textarea value={create.description} onChange={(event) => setCreate({ ...create, description: event.target.value })} /></label>
         <label className="check-label builder-check"><input type="checkbox" checked={create.requires_review} onChange={(event) => setCreate({ ...create, requires_review: event.target.checked })} />Require reviewer approval</label>
         <button className="primary-button"><Plus size={16} />Create category</button>
