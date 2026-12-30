@@ -89,6 +89,10 @@ function ccu_payload(array $inspection, array $fieldRows, array $itemRows, strin
     if (trim((string) ($fields['inspector_name'] ?? '')) === '') { $fields['inspector_name'] = (string) ($inspection['inspector_name'] ?? ''); }
     if (trim((string) ($fields['inspector_qualifications'] ?? '')) === '') { $fields['inspector_qualifications'] = (string) ($inspection['inspector_qualification'] ?? ''); }
     global $config;
+    $location = trim((string) ($inspection['location'] ?? ''));
+    if ($location === '') {
+        $location = trim(ccu_value(['ccu_fields' => $fields], 'location_line_1') . "\n" . ccu_value(['ccu_fields' => $fields], 'location_line_2'));
+    }
     return [
         'ccu_fields' => $fields,
         'ccu_items' => $items,
@@ -100,7 +104,7 @@ function ccu_payload(array $inspection, array $fieldRows, array $itemRows, strin
         'expiry_date' => (string) ($inspection['next_due_date'] ?? $expiry),
         'client_name' => ccu_value(['ccu_fields' => $fields], 'client_name', (string) $inspection['client_name']),
         'client_address' => ccu_value(['ccu_fields' => $fields], 'client_address'),
-        'location' => trim(ccu_value(['ccu_fields' => $fields], 'location_line_1') . "\n" . ccu_value(['ccu_fields' => $fields], 'location_line_2')),
+        'location' => $location,
         'company' => [
             'name' => (string) $config['company_name'],
             'registered' => (string) $config['company_registered_address'],

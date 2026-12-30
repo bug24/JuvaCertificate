@@ -58,7 +58,8 @@ function certificate_render_existing_download(array $certificate): ?string
     $family = (string) ($inspection['template_family'] ?? '');
     $fieldStmt = db()->prepare('SELECT f.field_key,f.label,f.field_type,f.is_required,f.pdf_section,iv.value_text FROM form_fields f LEFT JOIN inspection_values iv ON iv.field_id=f.id AND iv.inspection_id=? WHERE f.template_id=? ORDER BY f.sort_order,f.id');
     $fieldStmt->execute([(int) $inspection['id'], (int) $inspection['form_template_id']]);
-    $rows = certificate_apply_equipment_description_to_field_rows($fieldStmt->fetchAll() ?: [], (string) ($inspection['equipment_description'] ?? ''));
+    $rows = certificate_apply_inspection_location_to_field_rows($fieldStmt->fetchAll() ?: [], (string) ($inspection['location'] ?? ''));
+    $rows = certificate_apply_equipment_description_to_field_rows($rows, (string) ($inspection['equipment_description'] ?? ''));
     $itemStmt = db()->prepare('SELECT section_key,row_index,column_key,value_text FROM inspection_items WHERE inspection_id=? ORDER BY section_key,row_index,id');
     $itemStmt->execute([(int) $inspection['id']]);
     $items = $itemStmt->fetchAll() ?: [];
