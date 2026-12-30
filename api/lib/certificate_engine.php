@@ -24,13 +24,20 @@ function certificate_apply_inspection_location_to_field_rows(array $rows, string
 {
     $location = trim($location);
     if ($location === '') return $rows;
-    $locationKeys = ['inspection_location', 'premises_address'];
+    $found = [];
     foreach ($rows as &$row) {
-        if (in_array((string) ($row['field_key'] ?? ''), $locationKeys, true)) {
+        $key = (string) ($row['field_key'] ?? '');
+        if (in_array($key, ['inspection_location', 'premises_address'], true)) {
             $row['value_text'] = $location;
+            $found[$key] = true;
         }
     }
     unset($row);
+    foreach (['inspection_location' => 'Inspection Location', 'premises_address' => 'Address of Premises'] as $key => $label) {
+        if (!isset($found[$key])) {
+            $rows[] = ['field_key' => $key, 'label' => $label, 'field_type' => 'textarea', 'is_required' => 0, 'pdf_section' => 'client', 'value_text' => $location];
+        }
+    }
     return $rows;
 }
 function write_certificate_pdf(string $path,array $p):void{$im=imagecreatetruecolor(1654,2339);imagefilledrectangle($im,0,0,1654,2339,certificate_color($im,'#fff'));$f=certificate_find_font(false);$b=certificate_find_font(true)?:$f;certificate_draw_text($im,$p['company_name'],827,170,38,'#111',$b,'center');certificate_draw_text($im,'CERTIFICATE OF INSPECTION',827,280,34,'#111',$b,'center');$y=400;foreach(['CERTIFICATE NUMBER: '.$p['certificate_number'],'REVISION: '.$p['revision'],'CLIENT: '.$p['client_name'],'EQUIPMENT: '.$p['asset_code'].' - '.$p['equipment_name'],'INSPECTION TYPE: '.$p['category_name'],'DESCRIPTION: '.(string)($p['fields']['equipment_description']??''),'ISSUE DATE: '.$p['issue_date'],'EXPIRY DATE: '.$p['expiry_date'],'INSPECTION LOCATION: '.(string)($p['location']??''),'INSPECTOR: '.$p['inspector_name']] as $l){certificate_draw_text($im,$l,180,$y,23,'#111',$f);$y+=55;}$authentication=is_array($p['authentication']??null)?$p['authentication']:[];certificate_render_stamp_with_signature($im,$authentication['company_stamp_path']??null,$authentication['authenticator_signature_path']??null,180,1030,640,240);$jpg=preg_replace('/\.pdf$/i','.jpg',$path)?:$path.'.jpg';imagejpeg($im,$jpg,92);imagedestroy($im);certificate_create_jpeg_pdf($path,$jpg);}
