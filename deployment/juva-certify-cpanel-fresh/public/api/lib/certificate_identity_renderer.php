@@ -4,6 +4,122 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/signature_image.php';
 
+/** Draw a bordered cell with a bold caption and regular-weight content. */
+function certificate_draw_caption_value_cell($image, int $x, int $y, int $width, int $height, string $caption, string $value, int $captionSize, int $valueSize, ?string $font, ?string $boldFont, string $color = '#242424', string $border = '#333333', string $align = 'left', int $padding = 8): void
+{
+    imagerectangle($image, $x, $y, $x + $width, $y + $height, certificate_color($image, $border));
+    $captionHeight = min((int) floor($height * 0.42), max(30, $captionSize * 2 + 8));
+    $draw = static function (string $text, int $left, int $top, int $boxWidth, int $boxHeight, int $size, ?string $face) use ($image, $color, $align, $padding): void {
+        $availableWidth = max(1, $boxWidth - ($padding * 2));
+        $size = max(9, $size);
+        do {
+            $lines = certificate_wrap_text($text, $availableWidth, $size, $face);
+            $lineHeight = (int) ceil($size * 1.16);
+            if (count($lines) * $lineHeight <= max($lineHeight, $boxHeight - 4) || $size <= 9) break;
+            $size--;
+        } while (true);
+        $lines = array_slice($lines ?: [''], 0, max(1, (int) floor(max($lineHeight, $boxHeight - 4) / max(1, $lineHeight))));
+        $totalHeight = count($lines) * $lineHeight;
+        $baseline = $top + max(2, (int) floor(($boxHeight - $totalHeight) / 2)) + $size;
+        foreach ($lines as $line) {
+            $textX = $left + $padding;
+            if ($align === 'center') $textX = $left + (int) floor($boxWidth / 2);
+            elseif ($align === 'right') $textX = $left + $boxWidth - $padding;
+            certificate_draw_text($image, $line, $textX, $baseline, $size, $color, $face, $align);
+            $baseline += $lineHeight;
+        }
+    };
+    $draw($caption, $x, $y + 2, $width, $captionHeight, $captionSize, $boldFont ?: $font);
+    $draw($value, $x, $y + $captionHeight, $width, $height - $captionHeight - 2, $valueSize, $font);
+}
+
+/** Draw equipment details as regular values with bold labels on each line. */
+function certificate_draw_labeled_detail_lines($image, int $x, int $y, int $width, int $height, array $details, int $size, ?string $font, ?string $boldFont, string $color = '#242424', int $padding = 8): void
+{
+    $lineCount = max(1, count($details));
+    $lineHeight = max(1, (int) floor(($height - ($padding * 2)) / $lineCount));
+    foreach (array_values($details) as $index => $detail) {
+        $pairs = isset($detail[0]) && is_array($detail[0]) ? $detail : [$detail];
+        $cursorX = $x + $padding;
+        $baseline = $y + $padding + ($index * $lineHeight) + min($lineHeight - 1, $size);
+        foreach ($pairs as $pair) {
+            [$label, $value] = [(string) ($pair[0] ?? ''), (string) ($pair[1] ?? '')];
+            $label .= $label !== '' && !str_ends_with($label, ':') ? ':' : '';
+            $drawSize = $size;
+            $available = $x + $width - $padding - $cursorX;
+            while ($drawSize > 9 && certificate_text_width($label, $drawSize, $boldFont ?: $font) + certificate_text_width($value, $drawSize, $font) > $available) $drawSize--;
+            certificate_draw_text($image, $label, $cursorX, $baseline, $drawSize, $color, $boldFont ?: $font);
+            $cursorX += certificate_text_width($label, $drawSize, $boldFont ?: $font) + 5;
+            if ($value !== '') certificate_draw_text($image, $value, $cursorX, $baseline, $drawSize, $color, $font);
+            $cursorX += certificate_text_width($value, $drawSize, $font) + 18;
+        }
+    }
+}
+
+/** Draw separate cell lines so captions can be emphasized without bolding values. */
+function certificate_draw_styled_text_cell($image, int $x, int $y, int $width, int $height, array $lines, array $boldIndexes, int $size, ?string $font, ?string $boldFont, string $color = '#242424', string $border = '#333333', string $align = 'left', int $padding = 8): void
+{
+    imagerectangle($image, $x, $y, $x + $width, $y + $height, certificate_color($image, $border));
+    $lines = array_values($lines);
+    if (!$lines) return;
+    $slotHeight = max(1, (int) floor(($height - ($padding * 2)) / count($lines)));
+    foreach ($lines as $index => $line) {
+        $face = in_array($index, $boldIndexes, true) ? ($boldFont ?: $font) : $font;
+        $top = $y + $padding + ($index * $slotHeight);
+        $drawSize = $size;
+        $availableWidth = max(1, $width - ($padding * 2));
+        do {
+            $wrapped = certificate_wrap_text((string) $line, $availableWidth, $drawSize, $face);
+            $lineHeight = (int) ceil($drawSize * 1.16);
+            if (count($wrapped) * $lineHeight <= $slotHeight || $drawSize <= 9) break;
+            $drawSize--;
+        } while (true);
+        $wrapped = array_slice($wrapped ?: [''], 0, max(1, (int) floor($slotHeight / max(1, $lineHeight))));
+        $total = count($wrapped) * $lineHeight;
+        $baseline = $top + max(1, (int) floor(($slotHeight - $total) / 2)) + $drawSize;
+        foreach ($wrapped as $row) {
+            $textX = $x + $padding;
+            if ($align === 'center') $textX = $x + (int) floor($width / 2);
+            elseif ($align === 'right') $textX = $x + $width - $padding;
+            certificate_draw_text($image, (string) $row, $textX, $baseline, $drawSize, $color, $face, $align);
+            $baseline += $lineHeight;
+        }
+    }
+}
+
+function certificate_draw_inline_caption_value($image, int $x, int $baseline, int $width, string $caption, string $value, int $size, ?string $font, ?string $boldFont, string $color = '#242424', string $align = 'left', int $padding = 8): void
+{
+    $boldFont = $boldFont ?: $font;
+    $size = max(9, $size);
+    $gap = $caption !== '' && $value !== '' ? ' ' : '';
+    while ($size > 9 && certificate_text_width($caption . $gap, $size, $boldFont) + certificate_text_width($value, $size, $font) > $width - ($padding * 2)) $size--;
+    $total = certificate_text_width($caption . $gap, $size, $boldFont) + certificate_text_width($value, $size, $font);
+    $startX = $x + $padding;
+    if ($align === 'center') $startX = $x + (int) floor(($width - $total) / 2);
+    elseif ($align === 'right') $startX = $x + $width - $padding - $total;
+    certificate_draw_text($image, $caption . $gap, $startX, $baseline, $size, $color, $boldFont);
+    certificate_draw_text($image, $value, $startX + certificate_text_width($caption . $gap, $size, $boldFont), $baseline, $size, $color, $font);
+}
+
+function certificate_draw_inline_segments($image, int $x, int $baseline, int $width, array $segments, int $size, ?string $font, ?string $boldFont, string $color = '#242424', int $padding = 8): void
+{
+    $boldFont = $boldFont ?: $font;
+    $size = max(9, $size);
+    $measure = static function (array $parts, int $fontSize) use ($font, $boldFont): int {
+        $total = 0;
+        foreach ($parts as $part) $total += certificate_text_width((string) ($part['text'] ?? ''), $fontSize, !empty($part['bold']) ? $boldFont : $font);
+        return $total;
+    };
+    while ($size > 9 && $measure($segments, $size) > $width - ($padding * 2)) $size--;
+    $cursorX = $x + $padding;
+    foreach ($segments as $part) {
+        $text = (string) ($part['text'] ?? '');
+        $face = !empty($part['bold']) ? $boldFont : $font;
+        certificate_draw_text($image, $text, $cursorX, $baseline, $size, $color, $face);
+        $cursorX += certificate_text_width($text, $size, $face);
+    }
+}
+
 /**
  * Composite the dynamically selected authenticator signature into the active
  * company stamp. Coordinates are normalized to the fitted stamp bounds, not

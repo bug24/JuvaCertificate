@@ -444,8 +444,8 @@ function ccu_render_certificate_pdf(string $path, array $payload): void
     $putSignature($authentication['authenticator_signature_path'] ?? null, $signatureX, $imageY, $signatureWidth, $sy(36));
 
     $y += $signoffHeight;
-    $cell($x, $y, $sx(280), $sy(48), "REGISTERED ADDRESS:\n" . (string) $payload['company']['registered'] . "\nPhone: " . (string) $payload['company']['phone'], 15, false);
-    $cell($x + $sx(280), $y, $w - $sx(280), $sy(48), "OPERATIONAL ADDRESS:\n" . (string) $payload['company']['operational'] . "\nEmail: " . (string) $payload['company']['email'] . ", Website: " . (string) $payload['company']['website'] . "\nPhone: " . (string) $payload['company']['phone'], 15, false);
+    certificate_draw_styled_text_cell($canvas, $x, $y, $sx(280), $sy(48), ['REGISTERED ADDRESS:', (string) $payload['company']['registered'], 'PHONE: ' . (string) $payload['company']['phone']], [0, 2], 13, $font, $bold, $ink, $line, 'left', 5);
+    certificate_draw_styled_text_cell($canvas, $x + $sx(280), $y, $w - $sx(280), $sy(48), ['OPERATIONAL ADDRESS:', (string) $payload['company']['operational'], 'EMAIL: ' . (string) $payload['company']['email'] . ', WEBSITE: ' . (string) $payload['company']['website'], 'PHONE: ' . (string) $payload['company']['phone']], [0, 2, 3], 12, $font, $bold, $ink, $line, 'left', 5);
     $footerY = $y + $sy(48) + $sy(10);
     $putPng($assetDir . '/bsi-logo.png', $sx(94), $footerY + $sy(6), $sx(61), $sy(47), 100);
     $putPng($assetDir . '/asnt-logo.png', $sx(155), $footerY, $sx(60), $sy(58), 100);

@@ -39,12 +39,12 @@ function shackles_render_certificate_pdf(string $path, array $p): void
     $labelValueCell=static function($im,int $x,int $y,int $w,int $h,string $label,string $value,int $labelSize=14,int $valueSize=18,string $align='left') use($line,$fit,$font,$bold):void{
         imagerectangle($im,$x,$y,$x+$w,$y+$h,certificate_color($im,$line));
         $labelHeight=max(28,(int)round($h*.34));
-        $fit($im,$label,$x+5,$y+3,$w-10,$labelHeight-4,$labelSize,$font,$align);
-        $fit($im,$value,$x+5,$y+$labelHeight,$w-10,$h-$labelHeight-4,$valueSize,$bold,$align);
+        $fit($im,$label,$x+5,$y+3,$w-10,$labelHeight-4,$labelSize,$bold,$align);
+        $fit($im,$value,$x+5,$y+$labelHeight,$w-10,$h-$labelHeight-4,$valueSize,$font,$align);
     };
     $reasonCell=static function($im,int $x,int $y,int $w,int $h,string $label,string $code) use($line,$fit,$font,$bold):void{
         imagerectangle($im,$x,$y,$x+$w,$y+$h,certificate_color($im,$line));
-        $fit($im,$label,$x+4,$y+3,$w-36,$h-6,14,$font);
+        $fit($im,$label,$x+4,$y+3,$w-36,$h-6,14,$bold);
         $fit($im,$code,$x+$w-34,$y+3,30,$h-6,18,$bold,'center');
     };
     $meta=static function($im,int $x,int $y,int $w,string $label,string $value) use($fit,$font,$bold):void{
@@ -70,11 +70,11 @@ function shackles_render_certificate_pdf(string $path, array $p): void
     $clientW=840;$premW=720;$legendW=$w-$clientW-$premW;
     $labelValueCell($im,$x,$y,$clientW,115,'NAME AND ADDRESS OF EMPLOYER FOR WHOM THE THOROUGH EXAMINATION WAS MADE:',strtoupper((string)$p['client_name'])."\n".strtoupper((string)$p['client_address']),14,18);
     $labelValueCell($im,$x+$clientW,$y,$premW,115,'ADDRESS OF PREMISES AT WHICH THE EXAMINATION WAS MADE:',strtoupper((string)$p['inspection_location']),14,18,'center');
-    $cell($im,$x+$clientW+$premW,$y,$legendW,115,"STATUS:\nND - NO DEFECT, SDR - SEE DEFECT REPORT\nNF - NOT FOUND, OBS - OBSERVATION (SEE DEFECT REPORT)",15,$font);$y+=115;
+    certificate_draw_styled_text_cell($im,$x+$clientW+$premW,$y,$legendW,115,['STATUS:','ND - NO DEFECT, SDR - SEE DEFECT REPORT','NF - NOT FOUND, OBS - OBSERVATION (SEE DEFECT REPORT)'],[0],14,$font,$bold,$ink,$line);$y+=115;
 
     $widths=[72,285,315,170,215,225,225,155,225,150,182];
     $headers=["S/N","IDENTIFICATION NUMBER","DESCRIPTION","WLL OR SWL\n(TONNES)","DATE OF LAST\nTHOROUGH EXAMINATION","MANUFACTURER","LATEST DATE OF NEXT\nTHOROUGH EXAMINATION","REASON FOR EXAMINATION\n(SEE BELOW)","DETAILS OF ANY TEST","STATUS\n(SEE ABOVE)","SAFE TO USE\nYES / NO"];
-    $cx=$x;foreach($widths as $i=>$cw){$cell($im,$cx,$y,$cw,96,$headers[$i],15,$font,'center');$cx+=$cw;}$y+=96;
+    $cx=$x;foreach($widths as $i=>$cw){$cell($im,$cx,$y,$cw,96,$headers[$i],15,$bold,'center');$cx+=$cw;}$y+=96;
     $items=$p['items'];$rowH=count($items)>4?58:(count($items)>2?68:82);
     foreach($items as $index=>$item){
         $serial=(string)($index+1);
@@ -99,13 +99,13 @@ function shackles_render_certificate_pdf(string $path, array $p): void
     $signW=(int)($w/2);$signH=150;
     $labelValueCell($im,$x,$y,$signW,$signH,'NAME & QUALIFICATIONS OF THE PERSON MAKING THIS REPORT:',strtoupper((string)$p['inspector_name'])."\n".strtoupper((string)$p['inspector_qualification']),14,18);
     $labelValueCell($im,$x+$signW,$y,$w-$signW,$signH,'SIGNATURE OF PERSON AUTHENTICATING THIS REPORT:',strtoupper((string)$p['authenticator_name'])."\n".strtoupper((string)$p['authenticator_qualification']),14,18);
-    $text($im,'SIGNATURE:',$x+6,$y+$signH-9,14,$font);$text($im,'SIGNATURE:',$x+$signW+6,$y+$signH-9,14,$font);
+    $text($im,'SIGNATURE:',$x+6,$y+$signH-9,14,$bold);$text($im,'SIGNATURE:',$x+$signW+6,$y+$signH-9,14,$bold);
     $auth=is_array($p['authentication']??null)?$p['authentication']:[];
     if(!empty($auth['inspector_signature_path']))$put($im,(string)$auth['inspector_signature_path'],$x+250,$y+58,330,82);
     $y+=$signH;
 
     $labelW=470;$ynW=90;$markW=70;
-    $cell($im,$x,$y,$labelW,52,'DEFECT / OBSERVATION SHEET ATTACHED?',16,$font);
+    $cell($im,$x,$y,$labelW,52,'DEFECT / OBSERVATION SHEET ATTACHED?',16,$bold);
     $cell($im,$x+$labelW,$y,$ynW,52,'YES',16,$bold,'center');$cell($im,$x+$labelW+$ynW,$y,$markW,52,'',16,$font);
     $cell($im,$x+$labelW+$ynW+$markW,$y,$ynW,52,'NO',16,$bold,'center');$cell($im,$x+$labelW+($ynW*2)+$markW,$y,$markW,52,'',16,$font);
     $attached=strtolower((string)($fields['defect_observation_sheet_attached']??''));

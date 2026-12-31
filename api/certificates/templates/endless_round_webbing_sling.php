@@ -91,8 +91,8 @@ function endless_round_webbing_sling_render_certificate_pdf(string $path, array 
         "CERTIFICATE NUMBER\n" . (string) $p['certificate_number'],
     ] as $i => $value) { $cw = (int) $meta[$i]; $cell($im, $cx, $y, $cw, 78, $value, 18, $bold, 'center'); $cx += $cw; }
     $y += 78;
-    $cell($im, $x, $y, 722, 105, "NAME AND ADDRESS OF EMPLOYER FOR WHOM THE THOROUGH EXAMINATION WAS MADE:\n" . strtoupper((string) $p['client_name']) . "\n" . strtoupper((string) $p['client_address']), 18, $font);
-    $cell($im, $x + 722, $y, 722, 105, "ADDRESS OF PREMISES WHERE EXAMINATION WAS MADE\n" . strtoupper($field('premises_address')), 18, $font);
+    certificate_draw_caption_value_cell($im, $x, $y, 722, 105, 'NAME AND ADDRESS OF EMPLOYER FOR WHOM THE THOROUGH EXAMINATION WAS MADE:', strtoupper((string) $p['client_name'] . "\n" . (string) $p['client_address']), 15, 17, $font, $bold, $ink, $line);
+    certificate_draw_caption_value_cell($im, $x + 722, $y, 722, 105, 'ADDRESS OF PREMISES WHERE EXAMINATION WAS MADE', strtoupper($field('premises_address')), 16, 18, $font, $bold, $ink, $line);
     $y += 105;
     $leftW = 930; $sideW = 171;
     $dimensionsLabel = ($p['layout_profile'] ?? '') === 'general_thorough_examination' ? 'DIMENSIONS / SPECIFICATIONS' : 'CHAIN DIMENSIONS';
@@ -103,10 +103,17 @@ function endless_round_webbing_sling_render_certificate_pdf(string $path, array 
     $equipmentDescriptionLine = array_shift($equipmentLines);
     $fit($im, $equipmentTitle, $x + 8, $y + 7, $leftW - 16, 42, 25, $bold);
     $fit($im, $equipmentDescriptionLine, $x + 8, $y + 48, $leftW - 16, 30, 18, $bold);
-    $fit($im, implode("\n", $equipmentLines), $x + 8, $y + 78, $leftW - 16, 119, 17, $font);
+    $details = [
+        ['MANUFACTURER', strtoupper($field('manufacturer'))],
+        ['ID NUMBER', strtoupper($field('equipment_id_number', (string) $p['asset_code']))],
+        ['OEM CERT NUMBER', strtoupper($field('asset_number'))],
+        [$dimensionsLabel, strtoupper($field('chain_dimensions'))],
+        ['STANDARD', strtoupper($field('standard'))],
+    ];
+    certificate_draw_labeled_detail_lines($im, $x + 8, $y + 78, $leftW - 16, 119, $details, 16, $font, $bold, $ink);
     $cell($im, $x + $leftW, $y, $sideW, 205, "SAFE WORKING LOAD\n\n" . strtoupper($field('safe_working_load')), 18, $bold, 'center');
-    $cell($im, $x + $leftW + $sideW, $y, $sideW, 205, "DATE OF MANUFACTURE\n\n" . endless_round_webbing_sling_date($field('date_of_manufacture')), 16, $font, 'center');
-    $cell($im, $x + $leftW + ($sideW * 2), $y, $w - $leftW - ($sideW * 2), 205, "DATE OF LAST THOROUGH EXAMINATION\n\n" . endless_round_webbing_sling_date($field('date_of_last_examination')), 15, $font, 'center');
+    certificate_draw_caption_value_cell($im, $x + $leftW + $sideW, $y, $sideW, 205, 'DATE OF MANUFACTURE', endless_round_webbing_sling_date($field('date_of_manufacture')), 16, 16, $font, $bold, $ink, $line, 'center');
+    certificate_draw_caption_value_cell($im, $x + $leftW + ($sideW * 2), $y, $w - $leftW - ($sideW * 2), 205, 'DATE OF LAST THOROUGH EXAMINATION', endless_round_webbing_sling_date($field('date_of_last_examination')), 15, 16, $font, $bold, $ink, $line, 'center');
     $y += 205;
     $checkY = $y;
     $half = (int) ($w / 2);
@@ -138,15 +145,18 @@ function endless_round_webbing_sling_render_certificate_pdf(string $path, array 
         $y += $row[2];
     }
     $yn($im, $x, $y, $w, 64, 'IS THIS EQUIPMENT FIT FOR PURPOSE?', $field('fit_for_purpose')); $y += 64;    $signW = (int) ($w / 3);
-    $cell($im, $x, $y, $signW, 125, "INSPECTOR\n" . strtoupper((string) $p['inspector_name']) . "\n" . strtoupper((string) $p['inspector_qualification']) . "\nSIGNATURE:", 16, $font);
-    $cell($im, $x + $signW, $y, $signW, 125, "AUTHENTICATOR\n" . strtoupper($field('authenticator_name')) . "\n" . strtoupper($field('authenticator_qualification')) . "\nSIGNATURE:", 16, $font);
+    certificate_draw_styled_text_cell($im, $x, $y, $signW, 125, ['INSPECTOR', strtoupper((string) $p['inspector_name']), strtoupper((string) $p['inspector_qualification']), 'SIGNATURE:'], [0, 3], 16, $font, $bold, $ink, $line);
+    certificate_draw_styled_text_cell($im, $x + $signW, $y, $signW, 125, ['AUTHENTICATOR', strtoupper($field('authenticator_name')), strtoupper($field('authenticator_qualification')), 'SIGNATURE:'], [0, 3], 16, $font, $bold, $ink, $line);
     imagefilledrectangle($im, $x + ($signW * 2), $y, $x + $w, $y + 125, certificate_color($im, '#FDECEC'));
     $cell($im, $x + ($signW * 2), $y, $w - ($signW * 2), 125, "NEXT THOROUGH EXAMINATION DATE\n\n" . endless_round_webbing_sling_date((string) $p['next_examination_date']), 18, $bold, 'center');
     $authentication = is_array($p['authentication'] ?? null) ? $p['authentication'] : [];
     if (!empty($authentication['inspector_signature_path'])) { $put($im, (string) $authentication['inspector_signature_path'], $x + 210, $y + 52, 250, 68); }
     $y += 125;
     $company = $p['company'];
-    $cell($im, $x, $y, $w, 105, strtoupper((string) $company['name']) . "\nREGISTERED: " . (string) $company['registered'] . " | OPERATIONAL: " . (string) $company['operational'] . "\nPHONE: " . (string) $company['phone'] . ' | EMAIL: ' . (string) $company['email'] . ' | WEBSITE: ' . (string) $company['website'], 15, $font);
+    imagerectangle($im, $x, $y, $x + $w, $y + 105, certificate_color($im, $line));
+    certificate_draw_text($im, strtoupper((string) $company['name']), $x + 8, $y + 25, 13, $ink, $bold);
+    certificate_draw_inline_segments($im, $x + 8, $y + 54, $w - 16, [['text' => 'REGISTERED: ', 'bold' => true], ['text' => (string) $company['registered'] . ' | ', 'bold' => false], ['text' => 'OPERATIONAL: ', 'bold' => true], ['text' => (string) $company['operational'], 'bold' => false]], 12, $font, $bold, $ink, 0);
+    certificate_draw_inline_segments($im, $x + 8, $y + 82, $w - 16, [['text' => 'PHONE: ', 'bold' => true], ['text' => (string) $company['phone'] . ' | ', 'bold' => false], ['text' => 'EMAIL: ', 'bold' => true], ['text' => (string) $company['email'] . ' | ', 'bold' => false], ['text' => 'WEBSITE: ', 'bold' => true], ['text' => (string) $company['website'], 'bold' => false]], 12, $font, $bold, $ink, 0);
     $y += 120;
     $put($im, $asset . '/bsi-logo.png', $x, $y, 125, 80);
     $put($im, $asset . '/leea-logo.png', $x + 145, $y, 115, 80);
