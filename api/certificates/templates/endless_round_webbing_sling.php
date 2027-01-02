@@ -95,7 +95,7 @@ function endless_round_webbing_sling_render_certificate_pdf(string $path, array 
     certificate_draw_caption_value_cell($im, $x + 722, $y, 722, 105, 'ADDRESS OF PREMISES WHERE EXAMINATION WAS MADE', strtoupper($field('premises_address')), 16, 18, $font, $bold, $ink, $line);
     $y += 105;
     $leftW = 930; $sideW = 171;
-    $dimensionsLabel = ($p['layout_profile'] ?? '') === 'general_thorough_examination' ? 'DIMENSIONS / SPECIFICATIONS' : 'CHAIN DIMENSIONS';
+    $dimensionsLabel = ($p['layout_profile'] ?? '') === 'general_thorough_examination' ? 'DIMENSIONS / SPECIFICATIONS' : 'DIMENSION';
     $equipment = "EQUIPMENT: " . strtoupper($field('equipment_type', (string) $p['equipment_name'])) . "\nDESCRIPTION: " . strtoupper($field('equipment_description')) . "\nMANUFACTURER: " . strtoupper($field('manufacturer')) . "\nID NUMBER: " . strtoupper($field('equipment_id_number', (string) $p['asset_code'])) . "\nOEM CERT NUMBER: " . strtoupper($field('asset_number')) . "\n{$dimensionsLabel}: " . strtoupper($field('chain_dimensions')) . "\nSTANDARD: " . strtoupper($field('standard'));
     imagerectangle($im, $x, $y, $x + $leftW, $y + 205, certificate_color($im, $line));
     $equipmentLines = explode("\n", $equipment);
@@ -103,13 +103,18 @@ function endless_round_webbing_sling_render_certificate_pdf(string $path, array 
     $equipmentDescriptionLine = array_shift($equipmentLines);
     $fit($im, $equipmentTitle, $x + 8, $y + 7, $leftW - 16, 42, 25, $bold);
     $fit($im, $equipmentDescriptionLine, $x + 8, $y + 48, $leftW - 16, 30, 18, $bold);
-    $details = [
+    $details = [];
+    $length = strtoupper($field('length'));
+    if ($length !== '') {
+        $details[] = ['LENGTH', $length];
+    }
+    $details = array_merge($details, [
         ['MANUFACTURER', strtoupper($field('manufacturer'))],
         ['ID NUMBER', strtoupper($field('equipment_id_number', (string) $p['asset_code']))],
         ['OEM CERT NUMBER', strtoupper($field('asset_number'))],
         [$dimensionsLabel, strtoupper($field('chain_dimensions'))],
         ['STANDARD', strtoupper($field('standard'))],
-    ];
+    ]);
     certificate_draw_labeled_detail_lines($im, $x + 8, $y + 78, $leftW - 16, 119, $details, 16, $font, $bold, $ink);
     $cell($im, $x + $leftW, $y, $sideW, 205, "SAFE WORKING LOAD\n\n" . strtoupper($field('safe_working_load')), 18, $bold, 'center');
     certificate_draw_caption_value_cell($im, $x + $leftW + $sideW, $y, $sideW, 205, 'DATE OF MANUFACTURE', endless_round_webbing_sling_date($field('date_of_manufacture')), 16, 16, $font, $bold, $ink, $line, 'center');
@@ -182,3 +187,4 @@ function endless_round_webbing_sling_render_certificate_pdf(string $path, array 
     imagedestroy($im);
     certificate_create_jpeg_pdf($path, $jpg);
 }
+
