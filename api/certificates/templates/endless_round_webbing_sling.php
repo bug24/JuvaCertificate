@@ -103,18 +103,14 @@ function endless_round_webbing_sling_render_certificate_pdf(string $path, array 
     $equipmentDescriptionLine = array_shift($equipmentLines);
     $fit($im, $equipmentTitle, $x + 8, $y + 7, $leftW - 16, 42, 25, $bold);
     $fit($im, $equipmentDescriptionLine, $x + 8, $y + 48, $leftW - 16, 30, 18, $bold);
-    $details = [];
-    $length = strtoupper($field('length'));
-    if ($length !== '') {
-        $details[] = ['LENGTH', $length];
-    }
-    $details = array_merge($details, [
+    $dimensionValue = strtoupper($field('length', $field('chain_dimensions')));
+    $details = [
         ['MANUFACTURER', strtoupper($field('manufacturer'))],
         ['ID NUMBER', strtoupper($field('equipment_id_number', (string) $p['asset_code']))],
         ['OEM CERT NUMBER', strtoupper($field('asset_number'))],
-        [$dimensionsLabel, strtoupper($field('chain_dimensions'))],
+        [$dimensionsLabel, $dimensionValue],
         ['STANDARD', strtoupper($field('standard'))],
-    ]);
+    ];
     certificate_draw_labeled_detail_lines($im, $x + 8, $y + 78, $leftW - 16, 119, $details, 16, $font, $bold, $ink);
     $cell($im, $x + $leftW, $y, $sideW, 205, "SAFE WORKING LOAD\n\n" . strtoupper($field('safe_working_load')), 18, $bold, 'center');
     certificate_draw_caption_value_cell($im, $x + $leftW + $sideW, $y, $sideW, 205, 'DATE OF MANUFACTURE', endless_round_webbing_sling_date($field('date_of_manufacture')), 16, 16, $font, $bold, $ink, $line, 'center');
